@@ -71,27 +71,36 @@
 				</Rectangle.Fill>
 			</Rectangle>
 			<StackPanel x:Name="ControlButton" Orientation="Horizontal"
-                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,30">
-				<Button x:Name="RewindBtn" Classes="Rewind"
-						Theme="{StaticResource PlayerButton}"
-						Command="{Binding RewindCommand}"
-						Margin="0,0,80,0"/>
-				<Button x:Name="StopBtn" Classes="Stop"
-						Theme="{StaticResource PlayerButton}"
-						Command="{Binding StopCommand}"
-						Margin="0,0,80,0"/>
-				<Button x:Name="PlayOrPauseBtn" Classes.Play="{Binding !IsPlaying}" Classes.Pause="{Binding IsPlaying}"
-					Theme="{StaticResource PlayerButton}"
+						HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,30">
+				<controls:PlayerButton x:Name="RewindBtn"
+					Icon="{StaticResource RewindIcon}"
+					Command="{Binding RewindCommand}"
+					Margin="0,0,80,0"/>
+				<controls:PlayerButton x:Name="StopBtn"
+					Icon="{StaticResource StopIcon}"
+					Command="{Binding StopCommand}"
+					Margin="0,0,80,0"/>
+				<controls:PlayerButton x:Name="PlayOrPauseBtn"
+					Classes.Playing="{Binding IsPlaying}"
 					Command="{Binding PlayOrPauseCommand}"
-						Margin="0,0,80,0"/>
-				<Button x:Name="FastForwardBtn" Classes="FastForward"
-						Theme="{StaticResource PlayerButton}"
-						Command="{Binding FastForwardCommand}"
-						Margin="0,0,80,0"/>
-				<Button x:Name="SetTimeBtn" Classes="SetTime"
-						Theme="{StaticResource PlayerButton}"
-						IsEnabled="{Binding IsPlaying}"
-									Click="SetTimeBtn_Click"/>
+					Margin="0,0,80,0">
+					<controls:PlayerButton.Styles>
+						<Style Selector="controls|PlayerButton">
+							<Setter Property="Icon" Value="{StaticResource PlayIcon}"/>
+						</Style>
+						<Style Selector="controls|PlayerButton.Playing">
+							<Setter Property="Icon" Value="{StaticResource PauseIcon}"/>
+						</Style>
+					</controls:PlayerButton.Styles>
+				</controls:PlayerButton>
+				<controls:PlayerButton x:Name="FastForwardBtn"
+					Icon="{StaticResource FastForwardIcon}"
+					Command="{Binding FastForwardCommand}"
+					Margin="0,0,80,0"/>
+				<controls:PlayerButton x:Name="SetTimeBtn"
+					Icon="{StaticResource SetTimeIcon}"
+					IsEnabled="{Binding IsPlaying}"
+					Click="SetTimeBtn_Click"/>
 			</StackPanel>
 		</Grid>
 		<Grid x:Name="TimeBar" Width="{Binding $parent.Bounds.Width}"

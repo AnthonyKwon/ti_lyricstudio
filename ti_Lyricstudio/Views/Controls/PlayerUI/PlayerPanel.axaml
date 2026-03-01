@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			 xmlns:conv="clr-namespace:ti_Lyricstudio.Converters;assembly=ti_Lyricstudio"
+			 xmlns:controls="using:ti_Lyricstudio.Views.Controls"
              mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="670"
              x:Class="ti_Lyricstudio.Views.Controls.PlayerPanel"
 			 x:DataType="vm:PlayerPanelViewModel"
@@ -72,18 +73,26 @@
 			</StackPanel>
 			<StackPanel Grid.Row="1" x:Name="ControlButton" HorizontalAlignment="Center"
 					Orientation="Horizontal" Margin="0,0,0,15" Spacing="50">
-				<Button x:Name="RewindBtn" Classes="Rewind"
-					Theme="{StaticResource PlayerButton}"
+				<controls:PlayerButton x:Name="RewindBtn"
+					Icon="{StaticResource RewindIcon}"
 					Command="{Binding RewindCommand}"/>
-				<Button x:Name="StopBtn" Classes="Stop"
-					Theme="{StaticResource PlayerButton}"
+				<controls:PlayerButton x:Name="StopBtn"
+					Icon="{StaticResource StopIcon}"
 					Command="{Binding StopCommand}"/>
-				<Button x:Name="PlayOrPauseBtn"
-					Classes.Play="{Binding !IsPlaying}" Classes.Pause="{Binding IsPlaying}"
-					Theme="{StaticResource PlayerButton}"
-					Command="{Binding PlayOrPauseCommand}"/>
-				<Button x:Name="FastForwardBtn" Classes="FastForward"
-					Theme="{StaticResource PlayerButton}"
+				<controls:PlayerButton x:Name="PlayOrPauseBtn"
+					Classes.Playing="{Binding IsPlaying}"
+					Command="{Binding PlayOrPauseCommand}">
+					<controls:PlayerButton.Styles>
+						<Style Selector="controls|PlayerButton">
+							<Setter Property="Icon" Value="{StaticResource PlayIcon}"/>
+						</Style>
+						<Style Selector="controls|PlayerButton.Playing">
+							<Setter Property="Icon" Value="{StaticResource PauseIcon}"/>
+						</Style>
+					</controls:PlayerButton.Styles>
+				</controls:PlayerButton>
+				<controls:PlayerButton x:Name="FastForwardBtn"
+					Icon="{StaticResource FastForwardIcon}"
 					Command="{Binding FastForwardCommand}"/>
 			</StackPanel>
 		</Grid>
