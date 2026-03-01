@@ -62,7 +62,7 @@ namespace ti_Lyricstudio.ViewModels
             player = _player;
 
             // initialize the player timer
-            playerTimer.Interval = TimeSpan.FromTicks(166667);
+            playerTimer.Interval = TimeSpan.FromTicks(333333);
             playerTimer.Tick += PlayerTimer_Tick;
 
             // subscribe to player state changes
