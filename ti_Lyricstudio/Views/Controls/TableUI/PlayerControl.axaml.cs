@@ -66,7 +66,7 @@ public partial class PlayerControl : UserControl
     // event when seekbar is released
     public void Seekbar_Released(object? sender, PointerReleasedEventArgs e)
     {
-        long newTime = (long)(sender as Slider).Value;
+        long newTime = (long)(sender as TimeSlider).Value;
         (DataContext as PlayerControlViewModel)?.Seek(newTime);
 
         // bind seekbar value to player duration variable

@@ -1,14 +1,19 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-	
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:conv="clr-namespace:ti_Lyricstudio.Converters;assembly=ti_Lyricstudio"
+                    xmlns:controls="using:ti_Lyricstudio.Views.Controls">
+
 	<Design.PreviewWith>
 		<Border Padding="20">
-			<Slider Width="100" Theme="{DynamicResource PlayerTimeBar}"/>
+			<controls:TimeSlider Width="100"/>
 		</Border>
 	</Design.PreviewWith>
 
 	<!-- Default Color Palette of the Seekbar thumb -->
 	<SolidColorBrush x:Key="ThumbBorder">#CCCCCC</SolidColorBrush>
+	
+	<!-- Definition of resource converters -->
+	<conv:SliderNaNConverter x:Key="NaNConverter"/>
 
 	<ControlTheme x:Key="TimeBarTrack" TargetType="RepeatButton">
 		<Setter Property="Template">
@@ -16,28 +21,35 @@
 				<Grid>
 					<Border Name="FocusTarget" Margin="0,0" Background="Transparent" />
 					<Rectangle Name="TrackBackground"
-						Height="10"
+						Height="{Binding $parent[controls:TimeSlider].Height,
+								Converter={StaticResource NaNConverter}, ConverterParameter=Height}"
 						Fill="{TemplateBinding Background}"
-						RadiusX="4" RadiusY="4"/>
+						RadiusX="{Binding $parent[controls:TimeSlider].CornerRadius.TopLeft}"
+						RadiusY="{Binding $parent[controls:TimeSlider].CornerRadius.TopLeft}"/>
 				</Grid>
 			</ControlTemplate>
 		</Setter>
 	</ControlTheme>
 
-	<ControlTheme x:Key="TimeSlider" TargetType="Slider">
+	<ControlTheme x:Key="{x:Type controls:TimeSlider}" TargetType="controls:TimeSlider">
 		<Setter Property="Background" Value="{DynamicResource SliderTrackFill}" />
-		<Setter Property="Foreground" Value="{DynamicResource SliderTrackValueFill}" />
+		<Setter Property="Foreground" Value="{DynamicResource SystemBaseHighColor}" />
 		<Setter Property="Template">
 			<ControlTemplate>
 				<Border
 					BorderBrush="Transparent"
-					CornerRadius="4"
+					CornerRadius="{TemplateBinding CornerRadius}"
 					ClipToBounds="True">
 					<Grid x:Name="SliderContainer"
 						Margin="{TemplateBinding Padding}">
-						<Rectangle x:Name="SliderBackground" Fill="{TemplateBinding Background}" Height="10" Opacity="0.8"/>
+						<Rectangle x:Name="SliderBackground"
+							Fill="{TemplateBinding Background}"
+							Height="{Binding $parent[controls:TimeSlider].Height,
+									Converter={StaticResource NaNConverter}, ConverterParameter=Height}"
+							Opacity="{Binding $parent[controls:TimeSlider].Opacity,
+									Converter={StaticResource NaNConverter}, ConverterParameter=Opacity}"/>
 						<Panel x:Name="SeekBarTemplate">
-							<Track 
+							<Track
 								Name="PART_Track"
 								Minimum="{TemplateBinding Minimum}"
 								Maximum="{TemplateBinding Maximum}"
@@ -63,6 +75,6 @@
 				</Border>
 			</ControlTemplate>
 		</Setter>
-		
+
 	</ControlTheme>
 </ResourceDictionary>
