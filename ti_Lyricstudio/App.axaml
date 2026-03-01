@@ -22,7 +22,6 @@
 		<ResourceDictionary>
 			<ResourceDictionary.MergedDictionaries>
 				<ResourceInclude Source="/Views/Controls/Common/PlayerButton.axaml"/>
-				<ResourceInclude Source="/Views/Controls/Common/PlayerSeekBar.axaml"/>
 				<ResourceInclude Source="/Views/Controls/Common/TimeSlider.axaml"/>
 			</ResourceDictionary.MergedDictionaries>
 
