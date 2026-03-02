@@ -35,21 +35,22 @@
 		</Style>
 	</UserControl.Styles>
 
-	<Grid RowDefinitions="385,48,32,*">
-		<Image x:Name="Artwork" Grid.Row="0" IsVisible="{Binding IsReady}"
+	<Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="20"
+	      VerticalAlignment="Center">
+		<Image x:Name="Artwork" Grid.Row="0"
 			   Width="300" Height="300"
 			   Source="{Binding SongArtwork}"/>
-		<TextBlock x:Name="SongTitle" Grid.Row="1" IsVisible="{Binding IsReady}"
+		<TextBlock x:Name="SongTitle" Grid.Row="1"
 				   FontSize="28" HorizontalAlignment="Center"
 				   Text="{Binding SongTitle}"
 				   TextTrimming="CharacterEllipsis"/>
-		<TextBlock x:Name="AlbumInfo" Grid.Row="2" IsVisible="{Binding IsReady}"
+		<TextBlock x:Name="AlbumInfo" Grid.Row="2"
 				   FontSize="20" FontWeight="Regular" HorizontalAlignment="Center"
 				   Text="{Binding SongAlbumInfo}"
 				   TextTrimming="CharacterEllipsis"/>
-		<Grid Grid.Row="3" Margin="0,10,0,0" RowDefinitions="50,65,32" IsVisible="{Binding IsReady}">
-			<StackPanel Grid.Row="0">
-				<Grid ColumnDefinitions="*,*" Opacity="0.5" Margin="0,0,0,5">
+		<Grid Grid.Row="3" RowDefinitions="Auto,40" RowSpacing="25">
+			<StackPanel Grid.Row="0" Spacing="5">
+				<Grid ColumnDefinitions="*,*" Opacity="0.5">
 					<TextBlock x:Name="CurrentTime" Grid.Column="0" Classes="Time"
 						FontWeight="Medium"
 						Text="{Binding Time,
@@ -65,12 +66,13 @@
 						FallbackValue=00:00.00}"
 						HorizontalAlignment="Right"/>
 				</Grid>
-				<controls:TimeSlider x:Name="TimeSlider" Width="{Binding $parent.Bounds.Width}"
+				<controls:TimeSlider x:Name="TimeSlider"
+				    Width="{Binding $parent.Bounds.Width}"
 					IsEnabled="{Binding IsNotStopped}"
 					Maximum="{Binding Duration, FallbackValue=0}"/>
 			</StackPanel>
 			<StackPanel Grid.Row="1" x:Name="ControlButton" HorizontalAlignment="Center"
-					Orientation="Horizontal" Margin="0,0,0,15" Spacing="50">
+					Orientation="Horizontal" Spacing="30">
 				<controls:PlayerButton x:Name="RewindBtn"
 					Icon="{StaticResource RewindIcon}"
 					Command="{Binding RewindCommand}"/>

@@ -30,22 +30,22 @@
 			</ItemsRepeater.Layout>
 			<ItemsRepeater.ItemTemplate>
 				<DataTemplate x:DataType="models:FlattenedLyricData">
-					<Border BorderBrush="{ReflectionBinding $parent[ScrollViewer].DataContext.FgBrush}"
+					<Border BorderBrush="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"
 						BorderThickness="{Binding IsSelected,
 						Converter={StaticResource BorderSelectionConverter}}"
-						CornerRadius="4" Background="Transparent"
+						CornerRadius="4" Background="Transparent"  Focusable="True"
 						PointerPressed="EditorLine_PointerPressed" DoubleTapped="EditorLine_DoubleTapped"
-						Height="{ReflectionBinding $parent[ScrollViewer].DataContext.LineHeight}">
+						Height="{ReflectionBinding $parent[UserControl].DataContext.LineHeight}">
 						<Panel>
 							<StackPanel x:Name="LinePreview" Orientation="Horizontal" HorizontalAlignment="Center"
 									IsVisible="{Binding !IsEditing}">
 								<TextBlock x:Name="Timestamp" DockPanel.Dock="Left"
-										Width="{ReflectionBinding $parent[ScrollViewer].DataContext.TimestampWidth}"
+										Width="{ReflectionBinding $parent[UserControl].DataContext.TimestampWidth}"
 										FontSize="12"
 										HorizontalAlignment="Left" VerticalAlignment="Center" Opacity="0.25"
 										Text="{Binding Time}"/>
 								<TextBlock x:Name="Text" FontWeight="SemiBold" FontSize="26"
-										MaxWidth="{ReflectionBinding $parent[ScrollViewer].DataContext.MaxLineWidth}"
+										MaxWidth="{ReflectionBinding $parent[UserControl].DataContext.MaxLineWidth}"
 										Opacity="{Binding Active,
 										Converter={StaticResource TextOpacityConverter}}"
 										VerticalAlignment="Center" TextAlignment="Center"
@@ -76,6 +76,9 @@
 										<Setter Property="BorderThickness" Value="0"/>
 									</Style>
 								</TextBox.Styles>
+								<TextBox.KeyBindings>
+									<KeyBinding Command="{ReflectionBinding $parent[UserControl].DataContext.UpdateLyricTextCommand}" Gesture="Enter"/>
+								</TextBox.KeyBindings>
 							</TextBox>
 						</Panel>
 					</Border>

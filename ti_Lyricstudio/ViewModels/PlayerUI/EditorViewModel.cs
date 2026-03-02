@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using CommunityToolkit.Mvvm.Input;
 using ti_Lyricstudio.Models;
 
 namespace ti_Lyricstudio.ViewModels
@@ -69,8 +70,9 @@ namespace ti_Lyricstudio.ViewModels
         
         public void SelectLine(int index)
         {
-            // ignore when no line is selected
-            if (SelectedLines == null) return;
+            // throw exception when called without actual line selection
+            if (SelectedLines == null)
+                throw new InvalidOperationException("SelectLine can't be called without any line selected.");
 
             // clear the selected line index
             // temporarily detach handler to avoid double-fire
@@ -89,7 +91,7 @@ namespace ti_Lyricstudio.ViewModels
         /// <param name="e"></param>
         private void Editor_SelectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            // ignore if lyrics or selected line is not set
+            // ignore when lyrics or selected line is not set
             if (FlattenedLyrics == null || SelectedLines == null) return;
 
             // reset all lines to Normal state
@@ -116,7 +118,7 @@ namespace ti_Lyricstudio.ViewModels
 
         private void Player_StateChanged(object? sender, PlayerState oldState)
         {
-            // ignore if workspace is not loaded
+            // ignore when workspace is not loaded
             if (_lyrics == null || FlattenedLyrics == null) return;
 
             switch (_player.State)
@@ -166,8 +168,9 @@ namespace ti_Lyricstudio.ViewModels
 
         private void Lyrics_DataUpdated(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            // ignore if workspace is not loaded
-            if (_lyrics == null) return;
+            // throw exception when workspace is not loaded
+            if (_lyrics == null)
+                throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
 
             // create new flattened lyrics object
             IEnumerable<FlattenedLyricData> selection = from l in _lyrics
@@ -178,7 +181,7 @@ namespace ti_Lyricstudio.ViewModels
 
         private void SyncTimer_Tick(object? sender, EventArgs e)
         {
-            // ignore if workspace is not loaded
+            // ignore when workspace is not loaded
             if (_lyrics == null || FlattenedLyrics == null) return;
             
             // find the current line
@@ -202,6 +205,36 @@ namespace ti_Lyricstudio.ViewModels
             // set new active line based on current index
             ActiveLineIndex = newIndex;
             _oldIndex = newIndex;
+        }
+
+        // update text of the current line
+        [RelayCommand]
+        private void UpdateLyricText()
+        {
+            // throw exception when workspace is not loaded
+            if (_lyrics == null || FlattenedLyrics == null)
+                throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
+            
+            // throw exception when no line is selected
+            if (SelectedLines == null || SelectedLines.Count == 0)
+                throw new InvalidOperationException("UpdateLyricText can't be called without any line selected.");
+            
+            // throw exception when multiple lines are selected
+            // this is not implemented yet
+            if (SelectedLines.Count > 1)
+                throw new InvalidOperationException("Updating multiple lines simultaneously is not supported.");
+            
+            // find index for LyricData and FlattenedLyricData
+            int flattenedIndex = SelectedLines[0];
+            int index = FlattenedLyrics[flattenedIndex].Line;
+            
+            Console.WriteLine($"Text updated: {_lyrics[index].Text} => {FlattenedLyrics[flattenedIndex].Text}"); //debug
+            
+            // update the text
+            _lyrics[index].Text = FlattenedLyrics[flattenedIndex].Text;
+            
+            //
+            FlattenedLyrics[flattenedIndex].LineState = LyricLineState.Selected;
         }
     }
 }

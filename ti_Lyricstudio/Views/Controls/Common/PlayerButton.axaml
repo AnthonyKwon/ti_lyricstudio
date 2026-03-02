@@ -5,8 +5,8 @@
 	<Design.PreviewWith>
 		<Border Padding="20">
 			<StackPanel Spacing="8">
-				<controls:PlayerButton Icon="{StaticResource StopIcon}"/>
 				<controls:PlayerButton Icon="{StaticResource PlayIcon}"/>
+				<controls:PlayerButton Icon="{StaticResource PauseIcon}"/>
 			</StackPanel>
 		</Border>
 	</Design.PreviewWith>
@@ -14,12 +14,14 @@
 	<!-- Icon Geometries -->
 	<Geometry x:Key="RewindIcon">M 40.000001,35.000001 39.949219,0 27.960938,7.527344 27.949219,0 0,17.546876 28,35.000001 27.988282,27.513673 Z</Geometry>
 	<Geometry x:Key="StopIcon">M 0,0 H 35 V 35 H 0 Z</Geometry>
-	<Geometry x:Key="PlayIcon">M 3,0 C 1.338,0 0,1.338 0,3 v 44 c 0,1.662 1.338,3 3,3 h 44 c 1.662,0 3,-1.338 3,-3 V 3 C 50,1.338 48.662,0 47,0 Z m 7.914062,9.9140625 28,14.9999995 -28,15 z</Geometry>
-	<Geometry x:Key="PauseIcon">M 3,0 C 1.338,0 0,1.338 0,3 v 44 c 0,1.662 1.338,3 3,3 h 44 c 1.662,0 3,-1.338 3,-3 V 3 C 50,1.338 48.662,0 47,0 Z m 8.914062,10.914062 h 10 v 28 h -10 z m 16,0 h 10 v 28 h -10 z</Geometry>
+	<Geometry x:Key="PlayIcon">M 36,20 4,40 V 0 Z</Geometry>
+	<Geometry x:Key="PauseIcon">m 3,1 v 38 h 9 V 1 Z m 16,0 v 38 h 9 V 1 Z</Geometry>
 	<Geometry x:Key="FastForwardIcon">M 0,0 0.0507815,35 12.039063,27.472656 12.050782,35 40,17.453125 12,0 12.01172,7.4863281 Z</Geometry>
 	<Geometry x:Key="SetTimeIcon">M 17.5,0 A 17.5,17.5 0 0 0 0,17.5 17.5,17.5 0 0 0 17.5,35 17.5,17.5 0 0 0 35,17.5 17.5,17.5 0 0 0 17.5,0 Z m -0.324219,1.5 h 0.648438 V 16.039062 A 1.5,1.5 0 0 1 19,17.5 1.5,1.5 0 0 1 17.5,19 1.5,1.5 0 0 1 16.855469,18.839844 L 10.195312,25.5 9.5,24.804688 16.160156,18.144531 A 1.5,1.5 0 0 1 16,17.5 1.5,1.5 0 0 1 17.175781,16.064453 Z</Geometry>
 
 	<ControlTheme x:Key="{x:Type controls:PlayerButton}" TargetType="controls:PlayerButton">
+		<Setter Property="Width" Value="40"/>
+		<Setter Property="Height" Value="40"/>
 		<Setter Property="Template">
 			<ControlTemplate>
 				<Grid>
