@@ -25,6 +25,7 @@
 				<ResourceInclude Source="/Views/Controls/Common/TimeSlider.axaml"/>
 			</ResourceDictionary.MergedDictionaries>
 
+			<FontFamily x:Key="Barlow Condensed">/Assets/Fonts/Barlow Condensed/Regular.otf</FontFamily>
 			<FontFamily x:Key="Pretendard">/Assets/Fonts/Pretendard/Font.ttf</FontFamily>
 		</ResourceDictionary>
 	</Application.Resources>
