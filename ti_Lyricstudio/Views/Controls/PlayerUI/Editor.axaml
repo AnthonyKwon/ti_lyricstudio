@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			 xmlns:conv="clr-namespace:ti_Lyricstudio.Converters.Editor;assembly=ti_Lyricstudio"
+             xmlns:controls="using:ti_Lyricstudio.Views.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 			 DataContextChanged="Editor_DataContextChanged"
              AttachedToVisualTree="Editor_AttachedToVisualTree"
@@ -14,7 +15,8 @@
 
 	<UserControl.Resources>
 		<!-- Definition of resource converters -->
-		<conv:BorderSelectionConverter x:Key="BorderSelectionConverter"/>
+		<conv:LineBgColorConverter x:Key="BgColorConverter"/>
+		<conv:LineFgColorConverter x:Key="FgColorConverter"/>
 		<conv:TextOpacityConverter x:Key="TextOpacityConverter"/>
 	</UserControl.Resources>
 
@@ -30,57 +32,104 @@
 			</ItemsRepeater.Layout>
 			<ItemsRepeater.ItemTemplate>
 				<DataTemplate x:DataType="models:FlattenedLyricData">
-					<Border BorderBrush="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"
-						BorderThickness="{Binding IsSelected,
-						Converter={StaticResource BorderSelectionConverter}}"
-						CornerRadius="4" Background="Transparent"  Focusable="True"
+					<Border
+						CornerRadius="4"  Focusable="True"
 						PointerPressed="EditorLine_PointerPressed" DoubleTapped="EditorLine_DoubleTapped"
 						Height="{ReflectionBinding $parent[UserControl].DataContext.LineHeight}">
-						<Panel>
-							<StackPanel x:Name="LinePreview" Orientation="Horizontal" HorizontalAlignment="Center"
-									IsVisible="{Binding !IsEditing}">
-								<TextBlock x:Name="Timestamp" DockPanel.Dock="Left"
-										Width="{ReflectionBinding $parent[UserControl].DataContext.TimestampWidth}"
-										FontSize="12"
-										HorizontalAlignment="Left" VerticalAlignment="Center" Opacity="0.25"
-										Text="{Binding Time}"/>
-								<TextBlock x:Name="Text" FontWeight="SemiBold" FontSize="26"
-										MaxWidth="{ReflectionBinding $parent[UserControl].DataContext.MaxLineWidth}"
-										Opacity="{Binding Active,
-										Converter={StaticResource TextOpacityConverter}}"
-										VerticalAlignment="Center" TextAlignment="Center"
-										TextTrimming="CharacterEllipsis"
-										Text="{Binding Text}">
+						<Border.Background>
+							<MultiBinding Converter="{StaticResource BgColorConverter}">
+								<Binding Path="IsSelected"/>
+								<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
+							</MultiBinding>
+						</Border.Background>
+						<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*">
+							<StackPanel Grid.Column="0" x:Name="TimeBar" Orientation="Horizontal">
+								<TextBlock x:Name="Timestamp" Width="100"
+								           VerticalAlignment="Center" TextAlignment="Center"
+								           FontFamily="{StaticResource BarlowCondensed}"
+								           FontFeatures="+tnum" FontSize="26"
+								           Opacity="{Binding Active,
+										   Converter={StaticResource TextOpacityConverter}}"
+								           IsVisible="{Binding !IsEditing}"
+								           Text="{Binding Time}">
+									<TextBlock.Foreground>
+										<MultiBinding Converter="{StaticResource FgColorConverter}">
+											<Binding Path="IsSelected"/>
+											<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
+											<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
+										</MultiBinding>
+									</TextBlock.Foreground>
 									<TextBlock.Transitions>
 										<Transitions>
 											<DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
 										</Transitions>
 									</TextBlock.Transitions>
 								</TextBlock>
+								<TextBox x:Name="TimeInput" Width="100" BorderThickness="0"
+								         TextAlignment="Center" VerticalContentAlignment="Center"
+								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="26"
+								         IsVisible="{Binding IsEditing}"
+								         Text="{Binding Time}">
+									<TextBox.Styles>
+										<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+											<Setter Property="BorderThickness" Value="0"/>
+										</Style>
+										<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+											<Setter Property="BorderThickness" Value="0"/>
+										</Style>
+									</TextBox.Styles>
+								</TextBox>
+								<controls:EditorButton x:Name="AddLinkedLine" Width="30" Height="30"
+								                       Icon="{StaticResource AddLinkedLineIcon}"
+								        IsVisible="{Binding IsSelected}"/>
 							</StackPanel>
-							<!-- TextBox used in Edit mode -->
-							<TextBox x:Name="LineInput" IsVisible="{Binding IsEditing}"
-									BorderThickness="0"
-									Width="{Binding $parent.Bounds.Width}" Height="{Binding $parent.Bounds.Height}"
-									FontSize="26" FontWeight="SemiBold"
-									TextAlignment="Center" VerticalContentAlignment="Center"
-									Text="{Binding Text}">
-								<TextBox.Styles>
-									<Style Selector="TextBox /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-									</Style>
-									<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-									</Style>
-									<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-									</Style>
-								</TextBox.Styles>
-								<TextBox.KeyBindings>
-									<KeyBinding Command="{ReflectionBinding $parent[UserControl].DataContext.UpdateLyricTextCommand}" Gesture="Enter"/>
-								</TextBox.KeyBindings>
-							</TextBox>
-						</Panel>
+							<Panel Grid.Column="1" x:Name="TextBar" HorizontalAlignment="Stretch">
+								<ScrollViewer x:Name="ScrollingText"
+								              VerticalAlignment="Center"
+								              IsVisible="{Binding !IsEditing}">
+									<Panel x:Name="OverflowArea">
+										<TextBlock x:Name="Text" TextAlignment="Center"
+										           FontSize="26" FontWeight="Medium"
+										           Opacity="{Binding Active,
+										           Converter={StaticResource TextOpacityConverter}}"
+										           Text="{Binding Text}">
+											<TextBlock.Foreground>
+												<MultiBinding Converter="{StaticResource FgColorConverter}">
+													<Binding Path="IsSelected"/>
+													<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
+													<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
+												</MultiBinding>
+											</TextBlock.Foreground>
+											<TextBlock.Transitions>
+												<Transitions>
+													<DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+												</Transitions>
+											</TextBlock.Transitions>
+										</TextBlock>
+									</Panel>
+								</ScrollViewer>
+								<TextBox x:Name="TextInput"
+								           VerticalAlignment="Center" TextAlignment="Center"
+								           IsVisible="{Binding IsEditing}"
+								           FontSize="26" FontWeight="Medium"
+								           Text="{Binding Text}"/>
+								<StackPanel x:Name="ActionBar" Orientation="Horizontal" HorizontalAlignment="Right"
+								            IsVisible="{Binding IsSelected}">
+									<controls:EditorButton x:Name="SetTimeBtn" Width="30" Height="30"
+									                       Icon="{StaticResource SetTimeIcon}"/>
+									<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
+									                       Icon="{StaticResource AddRowIcon}"/>
+									<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
+									                       Icon="{StaticResource AppendClipboardRowIcon}"/>
+									<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
+									                       Icon="{StaticResource DeleteRowIcon}"/>
+									<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
+									                       Icon="{StaticResource MoveRowUpIcon}"/>
+									<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
+									                       Icon="{StaticResource MoveRowDownIcon}"/>
+								</StackPanel>
+							</Panel>
+						</Grid>
 					</Border>
 				</DataTemplate>
 			</ItemsRepeater.ItemTemplate>

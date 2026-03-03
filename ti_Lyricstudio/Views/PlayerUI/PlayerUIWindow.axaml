@@ -26,20 +26,20 @@
 			           Stroke="{Binding FgBrush}" StrokeThickness="4"
 			           StrokeDashArray="9, 5" StrokeDashOffset="4"
 			           RadiusX="25" RadiusY="25"/>
-			<Grid RowDefinitions="Auto,Auto" RowSpacing="80" HorizontalAlignment="Center" VerticalAlignment="Center">
-				<Path Grid.Row="0"
+			<StackPanel Orientation="Vertical" Spacing="80" HorizontalAlignment="Center" VerticalAlignment="Center">
+				<Path
 					  Data="M 59.131728,128 V 68.74954 H 0 V 59.01298 H 59.131728 V 0 H 68.6308 V 59.01298 H 128 v 9.73656 H 68.6308 V 128 Z"
 					  HorizontalAlignment="Center"
 					  Fill="{Binding FgBrush}"/>
-				<TextBlock Grid.Row="1" FontSize="24" FontWeight="Medium" 
+				<TextBlock FontSize="24" FontWeight="Medium" 
 				           Foreground="{Binding FgBrush}">
 					Click or Drag and Drop into Here
 				</TextBlock>
-			</Grid>
+			</StackPanel>
 		</Panel>
 		<Grid x:Name="MainView" ColumnDefinitions="450,*,40" IsEnabled="{Binding Opened}" IsVisible="{Binding Opened}">
-			<controls:PlayerPanel Grid.Column="0" MaxHeight="670" Margin="50, 50, 50, 50" DataContext="{Binding PlayerDataContext}"/>
-			<controls:Editor Grid.Column="1" Margin="0, 50, 0, 0" DataContext="{Binding EditorDataContext}"/>
+			<controls:PlayerPanel Grid.Column="0" MaxWidth="450" MaxHeight="670" Margin="50, 50, 50, 50" DataContext="{Binding PlayerDataContext}"/>
+			<controls:Editor Grid.Column="1" Margin="0, 50, 0, 50" DataContext="{Binding EditorDataContext}"/>
 			<!-- dummy control to reserve name, position, and size -->
 			<Rectangle Grid.Column="2" x:Name="CloseButton" Fill="White"
 			           Margin="0, 12, 10, 0"

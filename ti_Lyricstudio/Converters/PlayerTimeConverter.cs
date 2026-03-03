@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using Avalonia.Data;
 using Avalonia.Data.Converters;
 using ti_Lyricstudio.Models;
 
@@ -28,7 +29,7 @@ namespace ti_Lyricstudio.Converters
                         return $"{minute:00}:{second:00}.{millisecond / 10:00}";
                 }
             }
-            throw new NotImplementedException();
+            return new BindingNotification(new InvalidCastException(), BindingErrorType.Error);
         }
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
