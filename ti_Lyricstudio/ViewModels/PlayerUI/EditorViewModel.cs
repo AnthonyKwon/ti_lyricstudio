@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using ti_Lyricstudio.Models;
 
@@ -48,6 +50,12 @@ namespace ti_Lyricstudio.ViewModels
         // height of the each editor lyrics line
         [ObservableProperty]
         private double _lineHeight = 55d;
+        
+        // gradient color stop of foreground color
+        [ObservableProperty]
+        private Color? _fgColorStop1;
+        [ObservableProperty]
+        private Color? _fgColorStop2;
 
         public EditorViewModel(ObservableCollection<LyricData> lyrics, AudioPlayer player)
         {
@@ -63,9 +71,24 @@ namespace ti_Lyricstudio.ViewModels
             // initialize lyrics sync timer
             _syncTimer.Interval = TimeSpan.FromTicks(333333);
             _syncTimer.Tick += SyncTimer_Tick;
-
+            
             // register line selection changed event
             _selectedLines.CollectionChanged += Editor_SelectionChanged;
+            
+            // update the player control color scheme
+            UpdateControlColor();
+            // register the system theme changed event
+            Application.Current.ActualThemeVariantChanged += ThemeChanged;
+        }
+        
+        // event when system theme scheme changed
+        private void ThemeChanged(object? sender, EventArgs e) => UpdateControlColor();
+
+        // update the player control color scheme
+        private void UpdateControlColor()
+        {
+            FgColorStop1 = new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
+            FgColorStop2 = new(FgBrush.Color.A, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
         }
         
         public void SelectLine(int index)

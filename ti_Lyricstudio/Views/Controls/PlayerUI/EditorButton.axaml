@@ -3,7 +3,7 @@
                     xmlns:controls="using:ti_Lyricstudio.Views.Controls">
 
 	<Design.PreviewWith>
-		<Border Padding="20">
+		<Border Background="Black" Padding="20">
 			<StackPanel Spacing="8" Orientation="Horizontal">
 				<StackPanel Spacing="8">
 					<controls:EditorButton Icon="{StaticResource AddLinkedLineIcon}"/>
@@ -13,13 +13,8 @@
 					<controls:EditorButton Icon="{StaticResource AddRowIcon}"/>
 					<controls:EditorButton Icon="{StaticResource AppendClipboardRowIcon}"/>
 					<controls:EditorButton Icon="{StaticResource DeleteRowIcon}"/>
-					<controls:EditorButton Icon="{StaticResource MoveRowUpIcon}"/>
+					<controls:EditorButton Icon="{StaticResource MoveRowUpIcon}" IsEnabled="False"/>
 					<controls:EditorButton Icon="{StaticResource MoveRowDownIcon}"/>
-				</StackPanel>
-				<StackPanel Spacing="8">
-					<controls:EditorButton Icon="{StaticResource CloseIcon}"/>
-					<controls:EditorButton Icon="{StaticResource SaveIcon}"/>
-					<controls:EditorButton Icon="{StaticResource SaveAsIcon}"/>
 				</StackPanel>
 			</StackPanel>
 		</Border>
@@ -34,9 +29,7 @@
 	<Geometry x:Key="MoveRowUpIcon">M 25.242188,3 23.826172,4.4140625 21,7.2421875 22.414062,8.65625 25.242188,5.828125 28.070312,8.65625 29.484375,7.2421875 26.65625,4.4140625 Z M 4,6.5 v 3 h 14 v -3 z m 0,7 v 3 h 20 v -3 z m 0,7 v 3 h 22.5 v -3 z</Geometry>
 	<Geometry x:Key="MoveRowDownIcon">M 22.414062,3 21,4.4140625 25.242188,8.65625 l 0.0039,-0.00195 0.002,0.00195 L 29.490234,4.4140625 28.076172,3 25.246094,5.8300781 Z M 4,6.5 v 3 h 14 v -3 z m 0,7 v 3 h 20 v -3 z m 0,7 v 3 h 22.5 v -3 z</Geometry>
 	<Geometry x:Key="CloseIcon">M 8.9902347,6.8691403 6.8691406,8.9902344 12.878906,15 6.8691408,21.009766 8.9902342,23.130859 15,17.121094 21.009765,23.130859 23.130859,21.009765 17.121094,14.999999 23.130859,8.9902342 21.009766,6.8691408 15,12.878906 Z</Geometry>
-	<Geometry x:Key="SaveIcon">M</Geometry>
-	<Geometry x:Key="SaveAsIcon">M</Geometry>
-
+	
 	<ControlTheme x:Key="{x:Type controls:EditorButton}" TargetType="controls:EditorButton">
 		<Setter Property="Width" Value="30"/>
 		<Setter Property="Height" Value="30"/>
@@ -53,18 +46,18 @@
 
 		<!-- Color states -->
 		<Style Selector="^ /template/ Path">
-			<Setter Property="Fill" Value="{DynamicResource SystemBaseHighColor}"/>
+			<Setter Property="Fill" Value="{DynamicResource SystemAltHighColor}"/>
 			<Setter Property="Opacity" Value="1.0"/>
 		</Style>
 		<Style Selector="^:disabled /template/ Path">
 			<Setter Property="Fill" Value="{DynamicResource SystemChromeDisabledLowColor}"/>
-			<Setter Property="Opacity" Value="0.65"/>
+			<Setter Property="Opacity" Value="0.8"/>
 		</Style>
 		<Style Selector="^:pointerover /template/ Path">
-			<Setter Property="Fill" Value="{DynamicResource SystemBaseMediumHighColor}"/>
+			<Setter Property="Fill" Value="{DynamicResource SystemAltMediumHighColor}"/>
 		</Style>
 		<Style Selector="^:pressed /template/ Path">
-			<Setter Property="Fill" Value="{DynamicResource SystemChromeGrayColor}"/>
+			<Setter Property="Fill" Value="{DynamicResource SystemAltMediumColor}"/>
 		</Style>
 
 	</ControlTheme>

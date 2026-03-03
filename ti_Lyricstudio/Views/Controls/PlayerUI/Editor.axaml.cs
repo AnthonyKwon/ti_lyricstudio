@@ -114,7 +114,7 @@ public partial class Editor : UserControl
     }
 
     // switch to Edit mode when user double-tapped the line (in Select mode)
-    private void EditorLine_DoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void LineText_DoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         // ignore if viewModel is not initialized
         if (viewModel == null) return;
@@ -129,5 +129,10 @@ public partial class Editor : UserControl
 
             viewModel.FlattenedLyrics[index].LineState = LyricLineState.Editing;
         }
+    }
+
+    private void AddLinkedLine_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        Console.WriteLine("Hello wrold!");
     }
 }

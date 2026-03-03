@@ -77,6 +77,7 @@ namespace ti_Lyricstudio.Models
             {
                 if (SetProperty(ref _lineState, value))
                 {
+                    OnPropertyChanged(nameof(IsBusy));
                     OnPropertyChanged(nameof(IsSelected));
                     OnPropertyChanged(nameof(IsEditing));
                 }
@@ -84,9 +85,14 @@ namespace ti_Lyricstudio.Models
         }
 
         /// <summary>
+        /// Checks if current line is selected or editing.
+        /// </summary>
+        public bool IsBusy => _lineState is LyricLineState.Selected or LyricLineState.Editing;
+        
+        /// <summary>
         /// Checks if current line is selected.
         /// </summary>
-        public bool IsSelected => _lineState is LyricLineState.Selected or LyricLineState.Editing;
+        public bool IsSelected => _lineState == LyricLineState.Selected;
 
         /// <summary>
         /// Checks if current line is editing.

@@ -34,7 +34,7 @@
 				<DataTemplate x:DataType="models:FlattenedLyricData">
 					<Border
 						CornerRadius="4"  Focusable="True"
-						PointerPressed="EditorLine_PointerPressed" DoubleTapped="EditorLine_DoubleTapped"
+						PointerPressed="EditorLine_PointerPressed" DoubleTapped="LineText_DoubleTapped"
 						Height="{ReflectionBinding $parent[UserControl].DataContext.LineHeight}">
 						<Border.Background>
 							<MultiBinding Converter="{StaticResource BgColorConverter}">
@@ -43,7 +43,8 @@
 							</MultiBinding>
 						</Border.Background>
 						<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*">
-							<StackPanel Grid.Column="0" x:Name="TimeBar" Orientation="Horizontal">
+							<StackPanel x:Name="TimeBar" Grid.Column="0" Orientation="Horizontal"
+							            Width="150" Spacing="8">
 								<TextBlock x:Name="Timestamp" Width="100"
 								           VerticalAlignment="Center" TextAlignment="Center"
 								           FontFamily="{StaticResource BarlowCondensed}"
@@ -66,7 +67,8 @@
 									</TextBlock.Transitions>
 								</TextBlock>
 								<TextBox x:Name="TimeInput" Width="100" BorderThickness="0"
-								         TextAlignment="Center" VerticalContentAlignment="Center"
+								         TextAlignment="Center"
+								         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
 								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="26"
 								         IsVisible="{Binding IsEditing}"
 								         Text="{Binding Time}">
@@ -79,9 +81,12 @@
 										</Style>
 									</TextBox.Styles>
 								</TextBox>
-								<controls:EditorButton x:Name="AddLinkedLine" Width="30" Height="30"
+								<!-- Add 1px bottom margin to match height with Time text -->
+								<controls:EditorButton x:Name="AddLinkedLine" Width="30" Height="29"
+								                       Margin="0,0,0,1"
+								                       Background="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
 								                       Icon="{StaticResource AddLinkedLineIcon}"
-								        IsVisible="{Binding IsSelected}"/>
+								                       IsVisible="{Binding IsBusy}"/>
 							</StackPanel>
 							<Panel Grid.Column="1" x:Name="TextBar" HorizontalAlignment="Stretch">
 								<ScrollViewer x:Name="ScrollingText"
@@ -108,26 +113,46 @@
 										</TextBlock>
 									</Panel>
 								</ScrollViewer>
-								<TextBox x:Name="TextInput"
+								<TextBox x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
 								           VerticalAlignment="Center" TextAlignment="Center"
+								           HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
 								           IsVisible="{Binding IsEditing}"
-								           FontSize="26" FontWeight="Medium"
-								           Text="{Binding Text}"/>
-								<StackPanel x:Name="ActionBar" Orientation="Horizontal" HorizontalAlignment="Right"
-								            IsVisible="{Binding IsSelected}">
-									<controls:EditorButton x:Name="SetTimeBtn" Width="30" Height="30"
-									                       Icon="{StaticResource SetTimeIcon}"/>
-									<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
-									                       Icon="{StaticResource AddRowIcon}"/>
-									<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
-									                       Icon="{StaticResource AppendClipboardRowIcon}"/>
-									<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
-									                       Icon="{StaticResource DeleteRowIcon}"/>
-									<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
-									                       Icon="{StaticResource MoveRowUpIcon}"/>
-									<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
-									                       Icon="{StaticResource MoveRowDownIcon}"/>
-								</StackPanel>
+								           BorderThickness="0" FontSize="26" FontWeight="Medium"
+								           Text="{Binding Text}">
+									<TextBox.Styles>
+										<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+											<Setter Property="BorderThickness" Value="0"/>
+										</Style>
+										<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+											<Setter Property="BorderThickness" Value="0"/>
+										</Style>
+									</TextBox.Styles>
+								</TextBox>
+								<Border x:Name="ActionBar" CornerRadius="4"
+								        Width="230" HorizontalAlignment="Right" 
+								        IsVisible="{Binding IsSelected}">
+									<Border.Background>
+										<LinearGradientBrush StartPoint="5%,100%" EndPoint="20%,100%">
+											<GradientStop Color="{ReflectionBinding $parent[UserControl].DataContext.FgColorStop1}" Offset="0"/>
+											<GradientStop Color="{ReflectionBinding $parent[UserControl].DataContext.FgColorStop2}" Offset="1"/>
+										</LinearGradientBrush>
+									</Border.Background>
+									<StackPanel Orientation="Horizontal" Spacing="4"
+									            HorizontalAlignment="Right" Margin="8, 0">
+										<controls:EditorButton x:Name="SetTimeBtn" Width="30" Height="30"
+										                       Icon="{StaticResource SetTimeIcon}"/>
+										<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
+										                       Icon="{StaticResource AddRowIcon}"/>
+										<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
+										                       Icon="{StaticResource AppendClipboardRowIcon}"/>
+										<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
+										                       Icon="{StaticResource DeleteRowIcon}"/>
+										<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
+										                       Icon="{StaticResource MoveRowUpIcon}"/>
+										<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
+										                       Icon="{StaticResource MoveRowDownIcon}"/>
+									</StackPanel>
+								</Border>
 							</Panel>
 						</Grid>
 					</Border>

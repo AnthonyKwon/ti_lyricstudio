@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:ti_Lyricstudio.Views.Controls">
+
+	<Design.PreviewWith>
+		<Border Padding="20">
+			<StackPanel Spacing="8" Orientation="Horizontal">
+				<controls:WindowButton Icon="{StaticResource CloseIcon}"/>
+			</StackPanel>
+		</Border>
+	</Design.PreviewWith>
+
+	<!-- Icon Geometries -->
+	<Geometry x:Key="CloseIcon">M 8.9902347,6.8691403 6.8691406,8.9902344 12.878906,15 6.8691408,21.009766 8.9902342,23.130859 15,17.121094 21.009765,23.130859 23.130859,21.009765 17.121094,14.999999 23.130859,8.9902342 21.009766,6.8691408 15,12.878906 Z</Geometry>
+	<Geometry x:Key="SaveIcon">M</Geometry>
+	<Geometry x:Key="SaveAsIcon">M</Geometry>
+
+	<ControlTheme x:Key="{x:Type controls:WindowButton}" TargetType="controls:WindowButton">
+		<Setter Property="Width" Value="30"/>
+		<Setter Property="Height" Value="30"/>
+		<Setter Property="Template">
+			<ControlTemplate>
+				<Grid Background="Transparent">
+					<Path x:Name="Symbol"
+						  Data="{TemplateBinding Icon}"
+						  HorizontalAlignment="Center"
+						  VerticalAlignment="Center"/>
+				</Grid>
+			</ControlTemplate>
+		</Setter>
+
+		<!-- Color states -->
+		<Style Selector="^ /template/ Path">
+			<Setter Property="Fill" Value="{DynamicResource SystemBaseHighColor}"/>
+			<Setter Property="Opacity" Value="1.0"/>
+		</Style>
+		<Style Selector="^:disabled /template/ Path">
+			<Setter Property="Fill" Value="{DynamicResource SystemChromeDisabledLowColor}"/>
+			<Setter Property="Opacity" Value="0.65"/>
+		</Style>
+		<Style Selector="^:pointerover /template/ Path">
+			<Setter Property="Fill" Value="{DynamicResource SystemBaseMediumHighColor}"/>
+		</Style>
+		<Style Selector="^:pressed /template/ Path">
+			<Setter Property="Fill" Value="{DynamicResource SystemChromeGrayColor}"/>
+		</Style>
+
+	</ControlTheme>
+</ResourceDictionary>
