@@ -32,17 +32,15 @@
 		<!-- Color states -->
 		<Style Selector="^ /template/ Path">
 			<Setter Property="Fill" Value="{DynamicResource SystemBaseHighColor}"/>
-			<Setter Property="Opacity" Value="1.0"/>
 		</Style>
 		<Style Selector="^:disabled /template/ Path">
 			<Setter Property="Fill" Value="{DynamicResource SystemChromeDisabledLowColor}"/>
-			<Setter Property="Opacity" Value="0.65"/>
 		</Style>
 		<Style Selector="^:pointerover /template/ Path">
 			<Setter Property="Fill" Value="{DynamicResource SystemBaseMediumHighColor}"/>
 		</Style>
 		<Style Selector="^:pressed /template/ Path">
-			<Setter Property="Fill" Value="{DynamicResource SystemChromeGrayColor}"/>
+			<Setter Property="Fill" Value="{DynamicResource SystemBaseMediumColor}"/>
 		</Style>
 
 	</ControlTheme>
