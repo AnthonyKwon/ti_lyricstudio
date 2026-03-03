@@ -27,12 +27,22 @@ namespace ti_Lyricstudio.ViewModels
         // player to get track current audio duration
         private readonly AudioPlayer _player;
 
-        // DispatchTimer to track lyrics syncing
-        private readonly DispatcherTimer _syncTimer = new();
+        [ObservableProperty]
+        private PlayerState _playerState = PlayerState.Nothing;
+        
+        [ObservableProperty]
+        private bool _isPlaying;
 
         // marker if player is playing or paused (used for button canexecute)
         [ObservableProperty]
-        private bool _isNotStopped = false;
+        private bool _isNotStopped;
+
+        // DispatchTimer to track lyrics syncing
+        private readonly DispatcherTimer _syncTimer = new();
+        
+        // edit target of the editor
+        [ObservableProperty]
+        private EditorEditTarget _editTarget = EditorEditTarget.Time;
 
         // index of the currently active (playing) line
         [ObservableProperty]
@@ -143,7 +153,10 @@ namespace ti_Lyricstudio.ViewModels
         {
             // ignore when workspace is not loaded
             if (_lyrics == null || FlattenedLyrics == null) return;
-
+            
+            // synchronise the player state
+            PlayerState = _player.State;
+            
             switch (_player.State)
             {
                 case PlayerState.Playing:
@@ -154,12 +167,13 @@ namespace ti_Lyricstudio.ViewModels
                     if (oldState == PlayerState.Stopped)
                         ActiveLineIndex = -1;
 
-                    // set as not stopped
-                    IsNotStopped = true;
-
                     // unmark all line as inactive
                     foreach (FlattenedLyricData lyric in FlattenedLyrics)
                         lyric.Active = false;
+
+                    // set as not stopped
+                    IsNotStopped = true;
+                    IsPlaying = true;
 
                     // start the Play mode lyric-tracking thread
                     _syncTimer.Start();
@@ -167,11 +181,16 @@ namespace ti_Lyricstudio.ViewModels
                 case PlayerState.Paused:
                     // set as not stopped
                     IsNotStopped = true;
+                    IsPlaying = false;
 
                     // stop the Play mode lyric-tracking thread
                     _syncTimer.Stop();
                     break;
                 default:
+                    // set as stopped
+                    IsNotStopped = false;
+                    IsPlaying = false;
+                    
                     // mark all line as active
                     foreach (FlattenedLyricData lyric in FlattenedLyrics)
                         lyric.Active = true;
@@ -179,9 +198,6 @@ namespace ti_Lyricstudio.ViewModels
                     // reset active line index
                     ActiveLineIndex = -1;
                     _oldIndex = -1;
-
-                    // set as stopped
-                    IsNotStopped = false;
 
                     // stop the Play mode lyric-tracking thread
                     _syncTimer.Stop();

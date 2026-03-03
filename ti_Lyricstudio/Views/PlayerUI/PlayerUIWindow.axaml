@@ -31,7 +31,7 @@
 					  Data="M 59.131728,128 V 68.74954 H 0 V 59.01298 H 59.131728 V 0 H 68.6308 V 59.01298 H 128 v 9.73656 H 68.6308 V 128 Z"
 					  HorizontalAlignment="Center"
 					  Fill="{Binding FgBrush}"/>
-				<TextBlock FontSize="24" FontWeight="Medium" 
+				<TextBlock FontSize="24" FontWeight="Regular" 
 				           Foreground="{Binding FgBrush}">
 					Click or Drag and Drop into Here
 				</TextBlock>

@@ -93,11 +93,11 @@ public partial class Editor : UserControl
     }
 
     // switch to Select mode when user tapped the line (in View/Play mode)
-    private void EditorLine_PointerPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    private void EditorLine_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // ignore if viewModel or lyrics are not initialized
-        if (viewModel == null || viewModel.FlattenedLyrics == null || viewModel.SelectedLines == null) return;
-
+        // ignore when workspace are not initialized
+        if (viewModel?.FlattenedLyrics == null || viewModel?.SelectedLines == null) return;
+        
         if (sender is Border current) {
             // get index of current line
             int index = EditorView.GetElementIndex(current);
@@ -114,25 +114,37 @@ public partial class Editor : UserControl
     }
 
     // switch to Edit mode when user double-tapped the line (in Select mode)
-    private void LineText_DoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void LineText_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        // ignore if viewModel is not initialized
-        if (viewModel == null) return;
+        // ignore when workspace is not initialized
+        if (viewModel?.FlattenedLyrics == null) return;
+        
+        // ignore when player is playing audio
+        if (viewModel.IsPlaying) return;
 
-        if (sender is Border current)
-        {
-            // get index of current line
-            int index = EditorView.GetElementIndex(current);
+        // ignore when event sent from invalid object
+        if (sender is not (Panel or ScrollViewer)) return;
+        
+        // find root container of current line
+        var control = (Control)sender;
+        Border? root = control.FindAncestorOfType<Border>();
+        
+        // ignore when root container is not available
+        if (root == null) return;
+        
+        // get index of current line
+        int index = EditorView.GetElementIndex(root);
 
-            // ignore when index is not valid
-            if (index == -1) return;
-
-            viewModel.FlattenedLyrics[index].LineState = LyricLineState.Editing;
-        }
-    }
-
-    private void AddLinkedLine_OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        Console.WriteLine("Hello wrold!");
+        // ignore when index is not valid
+        if (index == -1) return;
+        
+        // set edit mode by double-tapped control
+        if (control is Panel && control.Name == "TimestampWrapper")
+            viewModel.EditTarget = EditorEditTarget.Time;
+        else if (control is ScrollViewer && control.Name == "AutoscrollText")
+            viewModel.EditTarget = EditorEditTarget.Text;
+        
+        // set double tapped line as editing
+        viewModel.FlattenedLyrics[index].LineState = LyricLineState.Editing;
     }
 }
