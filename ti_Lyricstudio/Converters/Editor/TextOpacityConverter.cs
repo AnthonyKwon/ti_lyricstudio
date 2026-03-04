@@ -3,7 +3,6 @@ using Avalonia.Data.Converters;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using ti_Lyricstudio.Models;
 
 namespace ti_Lyricstudio.Converters.Editor
 {

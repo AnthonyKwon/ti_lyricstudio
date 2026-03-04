@@ -21,6 +21,7 @@
 	<Application.Resources>
 		<ResourceDictionary>
 			<ResourceDictionary.MergedDictionaries>
+				<ResourceInclude Source="/Views/Controls/Common/AutoScrollTextBlock.axaml"/>
 				<ResourceInclude Source="/Views/Controls/PlayerUI/EditorButton.axaml"/>
 				<ResourceInclude Source="/Views/Controls/Common/PlayerButton.axaml"/>
 				<ResourceInclude Source="/Views/Controls/PlayerUI/WindowButton.axaml"/>

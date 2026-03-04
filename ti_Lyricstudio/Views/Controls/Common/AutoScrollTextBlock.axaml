@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:ti_Lyricstudio.Views.Controls">
+
+	<Design.PreviewWith>
+		<Panel Margin="8">
+			<controls:AutoScrollTextBlock Width="100" OverflowWidth="20" Text="Hello world!"/>
+		</Panel>
+	</Design.PreviewWith>
+	
+	<ControlTheme x:Key="{x:Type controls:AutoScrollTextBlock}" TargetType="controls:AutoScrollTextBlock">
+		<Setter Property="Template">
+			<ControlTemplate>
+				<ScrollViewer x:Name="PART_ScrollViewer"
+				              HorizontalScrollBarVisibility="Hidden"
+				              VerticalScrollBarVisibility="Disabled"
+				              >
+					<Panel x:Name="PART_Content">
+						<TextBlock x:Name="PART_Text"
+						           Text="{TemplateBinding Text}"
+						           TextWrapping="NoWrap"
+						           HorizontalAlignment="Left"/>
+					</Panel>
+				</ScrollViewer>
+			</ControlTemplate>
+		</Setter>
+	</ControlTheme>
+
+</ResourceDictionary>

@@ -123,7 +123,7 @@ public partial class Editor : UserControl
         if (viewModel.IsPlaying) return;
 
         // ignore when event sent from invalid object
-        if (sender is not (Panel or ScrollViewer)) return;
+        if (sender is not (Panel or AutoScrollTextBlock)) return;
         
         // find root container of current line
         var control = (Control)sender;
@@ -141,7 +141,7 @@ public partial class Editor : UserControl
         // set edit mode by double-tapped control
         if (control is Panel && control.Name == "TimestampWrapper")
             viewModel.EditTarget = EditorEditTarget.Time;
-        else if (control is ScrollViewer && control.Name == "AutoscrollText")
+        else if (control is AutoScrollTextBlock && control.Name == "AutoscrollText")
             viewModel.EditTarget = EditorEditTarget.Text;
         
         // set double tapped line as editing

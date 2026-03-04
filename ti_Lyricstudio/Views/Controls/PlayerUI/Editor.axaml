@@ -20,6 +20,7 @@
 		<conv:LineFgColorConverter x:Key="FgColorConverter"/>
 		<conv:TextBoxVisibilityConverter x:Key="TextBoxVisibilityConverter"/>
 		<conv:TextOpacityConverter x:Key="TextOpacityConverter"/>
+		<conv:TextOverflowConverter x:Key="TextOverflowConverter"/>
 	</UserControl.Resources>
 
 	<ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" SizeChanged="Editor_SizeChanged">
@@ -114,31 +115,33 @@
 								</controls:EditorButton>
 							</Grid>
 							<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*" HorizontalAlignment="Stretch">
-								<ScrollViewer Grid.Column="0" x:Name="AutoscrollText" VerticalAlignment="Center"
-								              DoubleTapped="LineText_DoubleTapped">
-									<TextBlock x:Name="Text" FontSize="26" FontWeight="Medium" TextAlignment="Center"
-									           Text="{Binding Text}">
-										<TextBlock.Foreground>
-											<MultiBinding Converter="{StaticResource FgColorConverter}">
-												<Binding Path="IsSelected"/>
-												<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
-												<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
-											</MultiBinding>
-										</TextBlock.Foreground>
-										<TextBlock.Opacity>
-											<MultiBinding Converter="{StaticResource TextOpacityConverter}" ConverterParameter="Text">
-												<Binding Path="Active"/>
-												<Binding Path="IsBusy"/>
-												<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
-											</MultiBinding>
-										</TextBlock.Opacity>
-										<TextBlock.Transitions>
-											<Transitions>
-												<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
-											</Transitions>
-										</TextBlock.Transitions>
-									</TextBlock>
-								</ScrollViewer>
+								<controls:AutoScrollTextBlock Grid.Column="0" x:Name="AutoscrollText"
+								                        VerticalAlignment="Center" TextAlignment="Center"
+								                        Text="{Binding Text}"
+								                        FontSize="26" FontWeight="Medium"
+								                        OverflowWidth="{Binding IsSelected,
+								                        Converter={StaticResource TextOverflowConverter}}"
+								                        DoubleTapped="LineText_DoubleTapped">
+									<controls:AutoScrollTextBlock.Foreground>
+										<MultiBinding Converter="{StaticResource FgColorConverter}">
+											<Binding Path="IsSelected"/>
+											<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
+											<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
+										</MultiBinding>
+									</controls:AutoScrollTextBlock.Foreground>
+									<controls:AutoScrollTextBlock.Opacity>
+										<MultiBinding Converter="{StaticResource TextOpacityConverter}" ConverterParameter="Text">
+											<Binding Path="Active"/>
+											<Binding Path="IsBusy"/>
+											<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
+										</MultiBinding>
+									</controls:AutoScrollTextBlock.Opacity>
+									<controls:AutoScrollTextBlock.Transitions>
+										<Transitions>
+											<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
+										</Transitions>
+									</controls:AutoScrollTextBlock.Transitions>
+								</controls:AutoScrollTextBlock>
 								<TextBox Grid.Column="0" x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
 								         BorderThickness="0"  CornerRadius="4" 
 								         Background="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"

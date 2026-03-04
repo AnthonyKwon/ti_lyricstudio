@@ -40,14 +40,12 @@
 		<Image x:Name="Artwork" Grid.Row="0"
 			   Width="300" Height="300"
 			   Source="{Binding SongArtwork}"/>
-		<TextBlock x:Name="SongTitle" Grid.Row="1"
-				   FontSize="28" HorizontalAlignment="Center"
-				   Text="{Binding SongTitle}"
-				   TextTrimming="CharacterEllipsis"/>
-		<TextBlock x:Name="AlbumInfo" Grid.Row="2"
-				   FontSize="20" FontWeight="Regular" HorizontalAlignment="Center"
-				   Text="{Binding SongAlbumInfo}"
-				   TextTrimming="CharacterEllipsis"/>
+		<controls:AutoScrollTextBlock x:Name="SongTitle" Grid.Row="1"
+				   FontSize="28" HorizontalAlignment="Center" TextAlignment="Center"
+				   Text="{Binding SongTitle}"/>
+		<controls:AutoScrollTextBlock x:Name="AlbumInfo" Grid.Row="2"
+				   FontSize="20" FontWeight="Regular" HorizontalAlignment="Center" TextAlignment="Center"
+				   Text="{Binding SongAlbumInfo}"/>
 		<Grid Grid.Row="3" RowDefinitions="Auto,40" RowSpacing="25">
 			<StackPanel Grid.Row="0" Spacing="5">
 				<Grid ColumnDefinitions="*,*" Opacity="0.5">
