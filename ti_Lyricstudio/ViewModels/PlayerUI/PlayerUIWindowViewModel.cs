@@ -52,6 +52,13 @@ namespace ti_Lyricstudio.ViewModels
             _player = player;
             PlayerDataContext = new(_player);
             EditorDataContext = new(_lyrics, _player);
+
+            // wire editing state from editor to player panel
+            EditorDataContext.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(EditorViewModel.IsEditing))
+                    PlayerDataContext.IsEditing = EditorDataContext.IsEditing;
+            };
         }
 
         // UI interaction on "Open" button clicked

@@ -30,6 +30,11 @@ namespace ti_Lyricstudio.ViewModels
         [NotifyCanExecuteChangedFor(nameof(RewindCommand), [nameof(StopCommand), nameof(PlayOrPauseCommand), nameof(FastForwardCommand)])]
         private PlayerState _state;
 
+        // whether the editor is currently in edit mode (disables play button)
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(PlayOrPauseCommand))]
+        private bool _isEditing;
+
         // binding for the title of media title
         [ObservableProperty]
         private string? _songTitle;
@@ -130,7 +135,7 @@ namespace ti_Lyricstudio.ViewModels
         }
 
         // return true if player is ready (used for CanExecute)
-        public bool IsPlayerReady() => State != PlayerState.Nothing;
+        public bool IsPlayerReady() => State != PlayerState.Nothing && !IsEditing;
 
         // return true if player is playing or paused (used for CanExecute)
         public bool IsPlayerPlaying() => State is PlayerState.Playing or PlayerState.Paused;

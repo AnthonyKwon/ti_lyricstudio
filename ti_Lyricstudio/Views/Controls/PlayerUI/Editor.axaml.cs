@@ -23,6 +23,7 @@ public partial class Editor : UserControl
     public Editor()
     {
         InitializeComponent();
+        KeyboardNavigation.SetTabNavigation(EditorView, KeyboardNavigationMode.Continue);
     }
     
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -41,10 +42,14 @@ public partial class Editor : UserControl
     {
         // ignore if viewModel or lyrics are not initialized
         if (viewModel == null || viewModel.FlattenedLyrics == null || viewModel.SelectedLines == null) return;
-        
+
         //
         if (e.Handled || this.IsVisualAncestorOf(e.Source as Visual)) return;
-        
+
+        // commit any in-progress edit before clearing selection
+        if (viewModel.IsEditing)
+            viewModel.ExitEditMode(commit: true);
+
         viewModel.SelectedLines.Clear();
     }
 
@@ -118,33 +123,46 @@ public partial class Editor : UserControl
     {
         // ignore when workspace is not initialized
         if (viewModel?.FlattenedLyrics == null) return;
-        
-        // ignore when player is playing audio
-        if (viewModel.IsPlaying) return;
 
         // ignore when event sent from invalid object
         if (sender is not (Panel or AutoScrollTextBlock)) return;
-        
+
         // find root container of current line
         var control = (Control)sender;
         Border? root = control.FindAncestorOfType<Border>();
-        
+
         // ignore when root container is not available
         if (root == null) return;
-        
+
         // get index of current line
         int index = EditorView.GetElementIndex(root);
 
         // ignore when index is not valid
         if (index == -1) return;
-        
-        // set edit mode by double-tapped control
+
+        // determine edit target by double-tapped control
+        EditorEditTarget target = EditorEditTarget.Text;
         if (control is Panel && control.Name == "TimestampWrapper")
-            viewModel.EditTarget = EditorEditTarget.Time;
-        else if (control is AutoScrollTextBlock && control.Name == "AutoscrollText")
-            viewModel.EditTarget = EditorEditTarget.Text;
-        
-        // set double tapped line as editing
-        viewModel.FlattenedLyrics[index].LineState = LyricLineState.Editing;
+            target = EditorEditTarget.Time;
+
+        // enter edit mode (pauses playback if playing)
+        viewModel.EnterEditMode(index, target);
+    }
+
+    // handle Enter/ESC key in edit mode TextBoxes
+    private void EditTextBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (viewModel == null || !viewModel.IsEditing) return;
+
+        if (e.Key == Key.Enter)
+        {
+            viewModel.ExitEditMode(commit: true);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            viewModel.ExitEditMode(commit: false);
+            e.Handled = true;
+        }
     }
 }

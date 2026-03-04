@@ -82,7 +82,8 @@
 								         CaretBrush="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
 								         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
 								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="26"
-								         Text="{Binding Time}">
+								         Text="{Binding Time}"
+								         KeyDown="EditTextBox_KeyDown">
 									<TextBox.IsVisible>
 										<MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}" ConverterParameter="Time">
 											<Binding Path="IsEditing"/>
@@ -156,7 +157,8 @@
 								         Foreground="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
 								         CaretBrush="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
 								         VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-								         FontSize="26" FontWeight="Medium" Text="{Binding Text}">
+								         FontSize="26" FontWeight="Medium" Text="{Binding Text}"
+								         KeyDown="EditTextBox_KeyDown">
 									<TextBox.IsVisible>
 										<MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}" ConverterParameter="Text">
 											<Binding Path="IsEditing"/>

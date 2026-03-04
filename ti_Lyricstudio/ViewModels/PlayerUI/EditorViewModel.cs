@@ -44,6 +44,13 @@ namespace ti_Lyricstudio.ViewModels
         [ObservableProperty]
         private EditorEditTarget _editTarget = EditorEditTarget.Time;
 
+        // whether a line is currently in edit mode
+        [ObservableProperty]
+        private bool _isEditing;
+
+        // tracks if playback was active before entering edit mode
+        private bool _wasPlayingBeforeEdit;
+
         // index of the currently active (playing) line
         [ObservableProperty]
         private int _activeLineIndex = -1;
@@ -244,6 +251,42 @@ namespace ti_Lyricstudio.ViewModels
             // set new active line based on current index
             ActiveLineIndex = newIndex;
             _oldIndex = newIndex;
+        }
+
+        public void EnterEditMode(int index, EditorEditTarget target)
+        {
+            if (FlattenedLyrics == null) return;
+
+            _wasPlayingBeforeEdit = _player.State == PlayerState.Playing;
+            if (_wasPlayingBeforeEdit)
+                _player.Pause();
+
+            EditTarget = target;
+            FlattenedLyrics[index].LineState = LyricLineState.Editing;
+            IsEditing = true;
+        }
+
+        public void ExitEditMode(bool commit)
+        {
+            if (FlattenedLyrics == null || SelectedLines == null) return;
+
+            if (commit && SelectedLines.Count == 1)
+                UpdateLyricText();
+
+            // reset editing line back to Selected
+            foreach (int idx in SelectedLines)
+            {
+                if (FlattenedLyrics[idx].LineState == LyricLineState.Editing)
+                    FlattenedLyrics[idx].LineState = LyricLineState.Selected;
+            }
+
+            IsEditing = false;
+
+            if (_wasPlayingBeforeEdit)
+            {
+                _player.Play();
+                _wasPlayingBeforeEdit = false;
+            }
         }
 
         // update text of the current line
