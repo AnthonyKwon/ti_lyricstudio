@@ -1,12 +1,10 @@
 using Avalonia.Controls;
 using System;
 using Avalonia;
-using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using ti_Lyricstudio.Models;
 using ti_Lyricstudio.ViewModels;
 
 namespace ti_Lyricstudio.Views.Controls;
@@ -48,7 +46,7 @@ public partial class Editor : UserControl
 
         // commit any in-progress edit before clearing selection
         if (viewModel.IsEditing)
-            viewModel.ExitEditMode(commit: true);
+            viewModel.ExitEditMode(true);
 
         viewModel.SelectedLines.Clear();
     }
@@ -156,12 +154,12 @@ public partial class Editor : UserControl
 
         if (e.Key == Key.Enter)
         {
-            viewModel.ExitEditMode(commit: true);
+            viewModel.ExitEditMode(true);
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
-            viewModel.ExitEditMode(commit: false);
+            viewModel.ExitEditMode(false);
             e.Handled = true;
         }
     }

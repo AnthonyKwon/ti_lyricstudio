@@ -113,6 +113,10 @@ namespace ti_Lyricstudio.ViewModels
             // throw exception when called without actual line selection
             if (SelectedLines == null)
                 throw new InvalidOperationException("SelectLine can't be called without any line selected.");
+            
+            // purge modification when user selected new line from edit mode
+            if (_isEditing)
+                ExitEditMode(false);
 
             // clear the selected line index
             // temporarily detach handler to avoid double-fire
