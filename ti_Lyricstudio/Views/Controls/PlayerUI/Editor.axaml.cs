@@ -28,7 +28,7 @@ public partial class Editor : UserControl
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         PlayerUIWindow root = e.Root as PlayerUIWindow;
-        root.AddHandler(PointerPressedEvent, Editor_BackgroundPressed, RoutingStrategies.Tunnel);
+        root.AddHandler(PointerPressedEvent, Editor_BackgroundPressed, RoutingStrategies.Bubble);
     }
 
     private void Editor_DetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
