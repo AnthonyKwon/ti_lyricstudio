@@ -41,10 +41,12 @@
 			   Width="300" Height="300"
 			   Source="{Binding SongArtwork}"/>
 		<controls:AutoScrollTextBlock x:Name="SongTitle" Grid.Row="1"
-				   FontSize="28" HorizontalAlignment="Center" TextAlignment="Center"
+				   FontSize="28" HorizontalAlignment="Center"
+				   TextAlignment="Center" AlwaysAutoScroll="True"
 				   Text="{Binding SongTitle}"/>
 		<controls:AutoScrollTextBlock x:Name="AlbumInfo" Grid.Row="2"
-				   FontSize="20" FontWeight="Regular" HorizontalAlignment="Center" TextAlignment="Center"
+				   FontSize="20" FontWeight="Regular" HorizontalAlignment="Center"
+				   TextAlignment="Center" AlwaysAutoScroll="True"
 				   Text="{Binding SongAlbumInfo}"/>
 		<Grid Grid.Row="3" RowDefinitions="Auto,40" RowSpacing="25">
 			<StackPanel Grid.Row="0" Spacing="5">

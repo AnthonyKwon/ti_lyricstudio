@@ -4,7 +4,7 @@
 
 	<Design.PreviewWith>
 		<Panel Margin="8">
-			<controls:AutoScrollTextBlock Width="100" OverflowWidth="20" Text="Hello world!"/>
+			<controls:AutoScrollTextBlock Width="100" Text="Hello world!"/>
 		</Panel>
 	</Design.PreviewWith>
 	

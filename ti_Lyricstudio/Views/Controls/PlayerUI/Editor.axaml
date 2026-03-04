@@ -21,6 +21,7 @@
 		<conv:TextBoxVisibilityConverter x:Key="TextBoxVisibilityConverter"/>
 		<conv:TextOpacityConverter x:Key="TextOpacityConverter"/>
 		<conv:TextOverflowConverter x:Key="TextOverflowConverter"/>
+		<conv:TextScrollConverter x:Key="TextScrollConverter"/>
 	</UserControl.Resources>
 
 	<ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" SizeChanged="Editor_SizeChanged">
@@ -129,6 +130,13 @@
 											<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
 										</MultiBinding>
 									</controls:AutoScrollTextBlock.Foreground>
+									<controls:AutoScrollTextBlock.IsScrollActive>
+										<MultiBinding Converter="{StaticResource TextScrollConverter}">
+											<Binding Path="Active"/>
+											<Binding Path="IsBusy"/>
+											<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
+										</MultiBinding>
+									</controls:AutoScrollTextBlock.IsScrollActive>
 									<controls:AutoScrollTextBlock.Opacity>
 										<MultiBinding Converter="{StaticResource TextOpacityConverter}" ConverterParameter="Text">
 											<Binding Path="Active"/>

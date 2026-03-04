@@ -20,11 +20,14 @@ public class AutoScrollTextBlock : TemplatedControl
         AvaloniaProperty.Register<AutoScrollTextBlock, bool>(nameof(AlwaysAutoScroll), defaultValue: false);
 
     public static readonly StyledProperty<double> ScrollSpeedProperty =
-        AvaloniaProperty.Register<AutoScrollTextBlock, double>(nameof(ScrollSpeed), defaultValue: 60.0);
+        AvaloniaProperty.Register<AutoScrollTextBlock, double>(nameof(ScrollSpeed), defaultValue: 65.0);
 
     public static readonly StyledProperty<TimeSpan> PauseDurationProperty =
-        AvaloniaProperty.Register<AutoScrollTextBlock, TimeSpan>(nameof(PauseDuration), defaultValue: TimeSpan.FromSeconds(3.0));
+        AvaloniaProperty.Register<AutoScrollTextBlock, TimeSpan>(nameof(PauseDuration), defaultValue: TimeSpan.FromSeconds(1.5));
     
+    public static readonly StyledProperty<bool> IsScrollActiveProperty =
+        AvaloniaProperty.Register<AutoScrollTextBlock, bool>(nameof(IsScrollActive), defaultValue: false);
+
     public static readonly StyledProperty<double> OverflowWidthProperty =
         AvaloniaProperty.Register<AutoScrollTextBlock, double>(nameof(OverflowWidth), defaultValue: 0.0);
 
@@ -56,6 +59,12 @@ public class AutoScrollTextBlock : TemplatedControl
     {
         get => GetValue(PauseDurationProperty);
         set => SetValue(PauseDurationProperty, value);
+    }
+
+    public bool IsScrollActive
+    {
+        get => GetValue(IsScrollActiveProperty);
+        set => SetValue(IsScrollActiveProperty, value);
     }
 
     public double OverflowWidth
@@ -115,6 +124,19 @@ public class AutoScrollTextBlock : TemplatedControl
             _text?.InvalidateMeasure();
             Dispatcher.UIThread.Post(EvaluateScroll, DispatcherPriority.Background);
         }
+        else if (change.Property == IsScrollActiveProperty)
+        {
+            if (!IsScrollActive && !AlwaysAutoScroll)
+            {
+                StopTimer();
+                if (_scrollViewer != null)
+                    _scrollViewer.Offset = new Vector(0, _scrollViewer.Offset.Y);
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(EvaluateScroll, DispatcherPriority.Background);
+            }
+        }
         else if (change.Property == OverflowWidthProperty)
         {
             Dispatcher.UIThread.Post(EvaluateScroll, DispatcherPriority.Background);
@@ -166,7 +188,9 @@ public class AutoScrollTextBlock : TemplatedControl
 
         // Decide based on naturalOverflow directly — GetMaxOffset() may be stale
         // until layout processes the margin change, but OnTick always reads fresh.
-        if (!textOverflowed && !AlwaysAutoScroll)
+        bool shouldScroll = AlwaysAutoScroll || (textOverflowed && IsScrollActive);
+
+        if (!shouldScroll)
         {
             StopTimer();
             _scrollViewer.Offset = new Vector(0, _scrollViewer.Offset.Y);
