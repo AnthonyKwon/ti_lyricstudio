@@ -30,11 +30,13 @@
 				<VectorTransition Property="Offset" Duration="0:0:0.1" Easing="CubicEaseOut"/>
 			</Transitions>
 		</ScrollViewer.Transitions>
-		<ItemsRepeater x:Name="EditorView" ItemsSource="{Binding FlattenedLyrics}">
-			<ItemsRepeater.Layout>
-				<StackLayout Spacing="0"/>
-			</ItemsRepeater.Layout>
-			<ItemsRepeater.ItemTemplate>
+		<ItemsControl x:Name="EditorView" ItemsSource="{Binding FlattenedLyrics}">
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<VirtualizingStackPanel/>
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+			<ItemsControl.ItemTemplate>
 				<DataTemplate x:DataType="models:FlattenedLyricData">
 					<Border
 						CornerRadius="4"  Focusable="True"
@@ -214,7 +216,7 @@
 						</Grid>
 					</Border>
 				</DataTemplate>
-			</ItemsRepeater.ItemTemplate>
-		</ItemsRepeater>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
 	</ScrollViewer>
 </UserControl>

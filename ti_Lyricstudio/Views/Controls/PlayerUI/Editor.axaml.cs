@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ti_Lyricstudio.Models;
 using ti_Lyricstudio.ViewModels;
 
 namespace ti_Lyricstudio.Views.Controls;
@@ -21,7 +22,7 @@ public partial class Editor : UserControl
     public Editor()
     {
         InitializeComponent();
-        KeyboardNavigation.SetTabNavigation(EditorView, KeyboardNavigationMode.Continue);
+        //KeyboardNavigation.SetTabNavigation(EditorView, KeyboardNavigationMode.Continue);
     }
     
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -100,20 +101,27 @@ public partial class Editor : UserControl
     {
         // ignore when workspace are not initialized
         if (viewModel?.FlattenedLyrics == null || viewModel?.SelectedLines == null) return;
+
+        // ignore when event sent from invalid object
+        if (sender is not Border control) return;
         
-        if (sender is Border current) {
-            // get index of current line
-            int index = EditorView.GetElementIndex(current);
+        // find current line and corresponding FlattenedLyricData
+        var controlData = (FlattenedLyricData)control.DataContext;
+        
+        // ignore when control is not valid
+        if (controlData == null) return;
 
-            // ignore when index is not valid
-            if (index == -1) return;
+        // get index of current line
+        int index = viewModel.FlattenedLyrics.IndexOf(controlData);
 
-            // ignore when index is already selected
-            if (viewModel.FlattenedLyrics[index].IsSelected) return;
+        // ignore when index is not valid
+        if (index == -1) return;
 
-            // set selected lines index to current line
-            viewModel.SelectLine(index);
-        }
+        // ignore when index is already selected
+        if (viewModel.FlattenedLyrics[index].IsSelected) return;
+
+        // set selected lines index to current line
+        viewModel.SelectLine(index);
     }
 
     // switch to Edit mode when user double-tapped the line (in Select mode)
@@ -125,15 +133,15 @@ public partial class Editor : UserControl
         // ignore when event sent from invalid object
         if (sender is not (Panel or AutoScrollTextBlock)) return;
 
-        // find root container of current line
+        // find current line and corresponding FlattenedLyricData
         var control = (Control)sender;
-        Border? root = control.FindAncestorOfType<Border>();
-
-        // ignore when root container is not available
-        if (root == null) return;
+        var controlData = (FlattenedLyricData)control.DataContext;
+        
+        // ignore when control is not valid
+        if (controlData == null) return;
 
         // get index of current line
-        int index = EditorView.GetElementIndex(root);
+        int index = viewModel.FlattenedLyrics.IndexOf(controlData);
 
         // ignore when index is not valid
         if (index == -1) return;
