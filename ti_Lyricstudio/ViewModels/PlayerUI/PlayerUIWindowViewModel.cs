@@ -4,6 +4,9 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using Avalonia.Media.Imaging;
+using MsBox.Avalonia;
+using MsBox.Avalonia.Base;
+using MsBox.Avalonia.Enums;
 using ti_Lyricstudio.Models;
 
 namespace ti_Lyricstudio.ViewModels
@@ -95,7 +98,18 @@ namespace ti_Lyricstudio.ViewModels
             }
 
             // open the audio
-            await _player.Open(audioPath);
+            try
+            {
+                await _player.Open(audioPath);
+            }
+            catch (Exception ex)
+            {
+                // continue without audio opened
+                string audioFailMsg = "Error occured while opening audio. Player will be disabled.";
+                Console.WriteLine($"{audioFailMsg} Details:\n{ex.Message}");
+                IMsBox<ButtonResult> box = MessageBoxManager.GetMessageBoxStandard("Failed to load audio.", audioFailMsg);
+                await box.ShowAsync();
+            }
 
             // parse and set audio info
             IAudioInfo info = AudioInfo.Parse(audioPath);
