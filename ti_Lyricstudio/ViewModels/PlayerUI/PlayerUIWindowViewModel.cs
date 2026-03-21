@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
@@ -14,7 +15,7 @@ namespace ti_Lyricstudio.ViewModels
     public partial class PlayerUIWindowViewModel : ViewModelBase
     {
         // audio player to control
-        private readonly AudioPlayer _player = new AudioPlayer();
+        private readonly AudioPlayer _player = new();
 
         // ViewModel for VLC player control
         public PlayerPanelViewModel PlayerDataContext { get; }
@@ -66,7 +67,7 @@ namespace ti_Lyricstudio.ViewModels
 
         // UI interaction on "Open" button clicked
         // check if current workspace is modified and open file dialog
-        public async void OpenFile(string audioPath)
+        public async Task OpenFile(string audioPath)
         {
             // generated lrc file path based on the audio file path
             string lrcPath = Path.ChangeExtension(audioPath, ".lrc");
@@ -96,11 +97,24 @@ namespace ti_Lyricstudio.ViewModels
                 _lyrics.Clear();
                 _lyrics.Add(emptyData);
             }
-
-            // open the audio
+            
             try
             {
-                await _player.Open(audioPath);
+                //TODO: show static loading screen
+                //      (animated loading is not viable due to VLC initialization freeze)
+                
+                // start the task to open the audio file
+                Task.Run(() => _player.Open(audioPath));
+                
+                // wait for the audio file to opened and player is ready
+                // workaround: rarely, this might take at least 1~2 minutes because of VLC initialization.
+                //             set timeout long enough to user don't get timed out because of this.
+                for (int i = 0; i < 120 && _player.State == PlayerState.Nothing; i++)
+                    await Task.Delay(500);
+                
+                // check if audio player is ready
+                if (_player.State == PlayerState.Nothing)
+                    throw new FileLoadException("File Open operation timed out.", audioPath);
             }
             catch (Exception ex)
             {

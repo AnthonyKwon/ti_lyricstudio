@@ -24,7 +24,7 @@ namespace ti_Lyricstudio.Models
         // variables used for LibVLCSharp (for linux)
         private static readonly string[] vlcParams = [
             "--no-video",  // disable video output, (saves some processing power)
-            "--aout=pulse",  // force output module to directsound (solve cracking caused by mmdevice)
+            "--aout=pulse",  // force output module to pulseaudio (untested, solve cracking caused by mmdevice)
             "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
             $"--file-caching={VLCCachingSize}",  // set VLC caching size to specified value
             $"--network-caching={VLCCachingSize}",  // set VLC caching size to specified value
@@ -55,7 +55,7 @@ namespace ti_Lyricstudio.Models
         public long SyncOffset { get; set; } = 0;
 
         // workaround: use separate Stopwatch timer to track playback audio duration
-        //     update speed of the libVLCsharp is slow, which makes not appopriate for tracking time.
+        //     update speed of the libVLCsharp is slow, which makes not appropriate for tracking time.
         private readonly OffsetStopwatch _sw = new();
 
         /// <summary>
@@ -190,8 +190,11 @@ namespace ti_Lyricstudio.Models
             await media.Parse();
 
             // throw exception when file parse failed
+            for (int i = 0; i < 30 && media.ParsedStatus != MediaParsedStatus.Done; i++)
+                await Task.Delay(1000);
+            
             if (media.ParsedStatus != MediaParsedStatus.Done)
-                throw new FileLoadException("VLC deadlocked while opening selected file!", file);
+                throw new FileLoadException("Audio Engine timed out while opening audio.", file);
 
             // bind media to player
             player = new(media);
