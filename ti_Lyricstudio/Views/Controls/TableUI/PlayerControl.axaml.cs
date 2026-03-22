@@ -24,14 +24,14 @@ public partial class PlayerControl : UserControl
     {
         InitializeComponent();
 
-        // register the tunnel handler for the TimeSlider
+        // register the tunnel handler for the PlayerSlider
         // some elements eat event by itself, so handler needs to be registered as tunnel routing by code-behind.
         // ref: https://github.com/AvaloniaUI/Avalonia/discussions/10673#discussioncomment-6155908
-        TimeSlider.AddHandler(PointerPressedEvent, Seekbar_Pressed, RoutingStrategies.Tunnel);
-        TimeSlider.AddHandler(PointerReleasedEvent, Seekbar_Released, RoutingStrategies.Tunnel);
+        PlayerSlider.AddHandler(PointerPressedEvent, Seekbar_Pressed, RoutingStrategies.Tunnel);
+        PlayerSlider.AddHandler(PointerReleasedEvent, Seekbar_Released, RoutingStrategies.Tunnel);
 
         // bind seekbar value to player duration variable
-        subscription = TimeSlider.Bind(Slider.ValueProperty, new Binding("Time"));
+        subscription = PlayerSlider.Bind(Slider.ValueProperty, new Binding("Time"));
 
         // bind hotkey to player button
         // Rewind Button
@@ -60,16 +60,16 @@ public partial class PlayerControl : UserControl
     {
         // bind seekbar value from player duration variable
         subscription.Dispose();
-        TimeSlider.Value = (double)(DataContext as PlayerControlViewModel)?.Time;
+        PlayerSlider.Value = (double)(DataContext as PlayerControlViewModel)?.Time;
     }
 
     // event when seekbar is released
     public void Seekbar_Released(object? sender, PointerReleasedEventArgs e)
     {
-        long newTime = (long)(sender as TimeSlider).Value;
+        long newTime = (long)(sender as PlayerSlider).Value;
         (DataContext as PlayerControlViewModel)?.Seek(newTime);
 
         // bind seekbar value to player duration variable
-        subscription = TimeSlider.Bind(Slider.ValueProperty, new Binding("Time"));
+        subscription = PlayerSlider.Bind(Slider.ValueProperty, new Binding("Time"));
     }
 }

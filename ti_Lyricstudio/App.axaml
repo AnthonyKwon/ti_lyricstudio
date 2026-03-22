@@ -25,7 +25,7 @@
 				<ResourceInclude Source="/Views/Controls/PlayerUI/EditorButton.axaml"/>
 				<ResourceInclude Source="/Views/Controls/Common/PlayerButton.axaml"/>
 				<ResourceInclude Source="/Views/Controls/PlayerUI/WindowButton.axaml"/>
-				<ResourceInclude Source="/Views/Controls/Common/TimeSlider.axaml"/>
+				<ResourceInclude Source="/Views/Controls/Common/PlayerSlider.axaml"/>
 			</ResourceDictionary.MergedDictionaries>
 
 			<FontFamily x:Key="BarlowCondensed">avares://ti_Lyricstudio/Assets/Fonts/Barlow#Barlow Condensed</FontFamily>

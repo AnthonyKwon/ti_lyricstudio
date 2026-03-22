@@ -120,7 +120,7 @@
 					ConverterParameter=LyricTime.String,
 					FallbackValue=00:00.00}"
 				HorizontalAlignment="Right"/>
-			<controls:TimeSlider x:Name="TimeSlider" VerticalAlignment="Bottom"
+			<controls:PlayerSlider x:Name="PlayerSlider" VerticalAlignment="Bottom"
 				Width="{Binding $parent.Bounds.Width}" Height="12"
 				Margin="0, 6,0,0" CornerRadius="0" Opacity="1.0"
 				IsEnabled="{Binding IsPlayingOrPaused}"

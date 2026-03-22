@@ -5,7 +5,7 @@
 
 	<Design.PreviewWith>
 		<Border Padding="20">
-			<controls:TimeSlider Width="100"/>
+			<controls:PlayerSlider Width="100"/>
 		</Border>
 	</Design.PreviewWith>
 
@@ -21,17 +21,17 @@
 				<Grid>
 					<Border Name="FocusTarget" Margin="0,0" Background="Transparent" />
 					<Rectangle Name="TrackBackground"
-						Height="{Binding $parent[controls:TimeSlider].Height,
+						Height="{Binding $parent[controls:PlayerSlider].Height,
 								Converter={StaticResource NaNConverter}, ConverterParameter=Height}"
 						Fill="{TemplateBinding Background}"
-						RadiusX="{Binding $parent[controls:TimeSlider].CornerRadius.TopLeft}"
-						RadiusY="{Binding $parent[controls:TimeSlider].CornerRadius.TopLeft}"/>
+						RadiusX="{Binding $parent[controls:PlayerSlider].CornerRadius.TopLeft}"
+						RadiusY="{Binding $parent[controls:PlayerSlider].CornerRadius.TopLeft}"/>
 				</Grid>
 			</ControlTemplate>
 		</Setter>
 	</ControlTheme>
 
-	<ControlTheme x:Key="{x:Type controls:TimeSlider}" TargetType="controls:TimeSlider">
+	<ControlTheme x:Key="{x:Type controls:PlayerSlider}" TargetType="controls:PlayerSlider">
 		<Setter Property="Background" Value="{DynamicResource SliderTrackFill}" />
 		<Setter Property="Foreground" Value="{DynamicResource SystemBaseHighColor}" />
 		<Setter Property="Template">
@@ -44,9 +44,9 @@
 						Margin="{TemplateBinding Padding}">
 						<Rectangle x:Name="SliderBackground"
 							Fill="{TemplateBinding Background}"
-							Height="{Binding $parent[controls:TimeSlider].Height,
+							Height="{Binding $parent[controls:PlayerSlider].Height,
 									Converter={StaticResource NaNConverter}, ConverterParameter=Height}"
-							Opacity="{Binding $parent[controls:TimeSlider].Opacity,
+							Opacity="{Binding $parent[controls:PlayerSlider].Opacity,
 									Converter={StaticResource NaNConverter}, ConverterParameter=Opacity}"/>
 						<Panel x:Name="SeekBarTemplate">
 							<Track

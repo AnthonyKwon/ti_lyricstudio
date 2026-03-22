@@ -3,10 +3,10 @@ using Avalonia.Controls;
 
 namespace ti_Lyricstudio.Views.Controls;
 
-public class TimeSlider : Slider
+public class PlayerSlider : Slider
 {
     public new static readonly StyledProperty<CornerRadius> CornerRadiusProperty =
-        AvaloniaProperty.Register<TimeSlider, CornerRadius>(nameof(CornerRadius), defaultValue: new CornerRadius(4));
+        AvaloniaProperty.Register<PlayerSlider, CornerRadius>(nameof(CornerRadius), defaultValue: new CornerRadius(4));
 
     public new CornerRadius CornerRadius
     {
