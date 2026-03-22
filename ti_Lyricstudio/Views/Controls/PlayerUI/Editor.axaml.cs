@@ -16,7 +16,6 @@ public partial class Editor : UserControl
 
     // width and height of the current view
     private double _actualViewHeight;
-    private double _viewWidth;
 
     public Editor()
     {
@@ -89,7 +88,6 @@ public partial class Editor : UserControl
 
         // save current size to variable
         _actualViewHeight = EditorScroll.Bounds.Height;
-        _viewWidth = EditorView.Bounds.Width;
     }
 
     // switch to Select mode when user tapped the line (in View/Play mode)

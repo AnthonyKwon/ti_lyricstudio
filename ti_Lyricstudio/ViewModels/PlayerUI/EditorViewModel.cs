@@ -70,7 +70,7 @@ namespace ti_Lyricstudio.ViewModels
                 throw new InvalidOperationException("SelectLine can't be called without any line selected.");
             
             // purge modification when user selected new line from edit mode
-            if (_isEditing)
+            if (IsEditing)
                 ExitEditMode(false);
 
             // clear the selected line index
@@ -102,7 +102,6 @@ namespace ti_Lyricstudio.ViewModels
             if (PlayerState is PlayerState.Stopped or PlayerState.Nothing)
             {
                 HashSet<int> activeLineNumbers = [];
-                //TODO: maybe iterate line itself instead?
                 foreach (int index in SelectedLines)
                     activeLineNumbers.Add(Lines[index].FlattenedLyrics.Line);
 
@@ -165,6 +164,11 @@ namespace ti_Lyricstudio.ViewModels
             // throw exception when workspace is not loaded
             if (_lyrics == null)
                 throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
+            
+            // dispose all previous lines
+            if (Lines != null)
+                foreach (var line in Lines)
+                    line.Dispose();
 
             // create new flattened lyrics object
             IEnumerable<EditorLineViewModel> selection = from l in _lyrics

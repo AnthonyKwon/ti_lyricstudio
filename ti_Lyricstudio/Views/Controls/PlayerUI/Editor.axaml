@@ -145,19 +145,19 @@
 										                       IsVisible="{Binding IsNotStopped}"
 										                       Icon="{StaticResource SetTimeIcon}"/>
 										<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
-										                       IsVisible="{Binding IsPlaying}"
+										                       IsVisible="{Binding !IsPlaying}"
 										                       Icon="{StaticResource AddRowIcon}"/>
 										<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
-										                       IsVisible="{Binding IsPlaying}"
+										                       IsVisible="{Binding !IsPlaying}"
 										                       Icon="{StaticResource AppendClipboardRowIcon}"/>
 										<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
-										                       IsVisible="{Binding IsPlaying}"
+										                       IsVisible="{Binding !IsPlaying}"
 										                       Icon="{StaticResource DeleteRowIcon}"/>
 										<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
-										                       IsVisible="{Binding IsPlaying}"
+										                       IsVisible="{Binding !IsPlaying}"
 										                       Icon="{StaticResource MoveRowUpIcon}"/>
 										<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
-										                       IsVisible="{Binding IsPlaying}"
+										                       IsVisible="{Binding !IsPlaying}"
 										                       Icon="{StaticResource MoveRowDownIcon}"/>
 									</StackPanel>
 								</Border>

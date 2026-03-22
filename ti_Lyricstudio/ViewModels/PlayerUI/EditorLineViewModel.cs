@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,7 +7,7 @@ using ti_Lyricstudio.States;
 
 namespace ti_Lyricstudio.ViewModels;
 
-public partial class EditorLineViewModel: ViewModelBase
+public partial class EditorLineViewModel: ViewModelBase, IDisposable
 {
     // parent editor that created this line
     private readonly EditorViewModel _editor;
@@ -44,19 +45,19 @@ public partial class EditorLineViewModel: ViewModelBase
     // Checks if current line is editing.
     private bool Editing => LineState == EditorLineState.Editing;
     
-    //
+    // check for whether currently editing Timestamp or Text
     public bool EditingTime => Editing && EditTarget == EditorEditTarget.Time;
     public bool EditingText => Editing && EditTarget == EditorEditTarget.Text;
-    //
+    // brush for background and foreground of line
     public IBrush LineBgBrush => Selected ? FgBrush : Brushes.Transparent;
     public IBrush LineFgBrush => Selected ? BgBrush : FgBrush;
-    //
+    // gradient color of the line
     public Color GradientStop1 => new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
     public Color GradientStop2 => new(FgBrush.Color.A, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
-    //
+    // properties for AutoScrollTextBlock
     public bool ScrollActive => Active && IsPlaying != Busy;
     public double ScrollOverflow => Selected ? 190d : 0d;
-    //
+    // opacity of the TextBlock of timestamp and text 
     public double TimeOpacity => Active ? (IsPlaying != Busy ? 1d : 0.4d) : 0.4d;
     public double TextOpacity => Active ? 1d : 0.4d;
     
@@ -103,7 +104,7 @@ public partial class EditorLineViewModel: ViewModelBase
         OnPropertyChanged(nameof(TimeOpacity));
     }
     
-    private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
+    public void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(_editor.PlayerState)) return;
         OnPropertyChanged(nameof(ActionBarWidth));
@@ -128,9 +129,15 @@ public partial class EditorLineViewModel: ViewModelBase
         
         // subscribe property change event
         PropertyChanged += OnColorChanged;
-        PropertyChanged += OnPlayerStateChanged;
+        _editor.PropertyChanged += OnPlayerStateChanged;
         
         // create flattened lyric from provided data
         FlattenedLyrics = new(time, text, actualIndex, linked);
+    }
+
+    public void Dispose()
+    {
+        _editor.PropertyChanged -= OnPlayerStateChanged;
+        GC.SuppressFinalize(this);
     }
 }
