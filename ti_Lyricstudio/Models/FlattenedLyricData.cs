@@ -2,12 +2,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ti_Lyricstudio.Models;
 
-public class FlattenedLyricData(LyricTime time, string text, int line, bool isLinked) : ObservableObject
+public class FlattenedLyricData(LyricTime time, string text, int line, bool linked, int linkIndex) : ObservableObject
 {
     private LyricTime _time = time;  // time of the current line
     private string _text = text;  // text of the current line
     private int _line = line;   // line of the current line
-    private bool _isLinked = isLinked;  // check if current line is linked to other line
+    private bool _linked = linked;  // check if current line is linked to other line
+    private int _linkIndex = linkIndex; // index of the currently linked timestamp
 
     /// <summary>
     /// Text of the lyric. (as string)
@@ -40,10 +41,19 @@ public class FlattenedLyricData(LyricTime time, string text, int line, bool isLi
     /// Checks if current line is linked to other line in original lyrics.
     /// Returns true if current line is linked to others.
     /// </summary>
-    public bool IsLinked
+    public bool Linked
     {
-        get => _isLinked;
-        set => SetProperty(ref _isLinked, value);
+        get => _linked;
+        set => SetProperty(ref _linked, value);
+    }
+
+    /// <summary>
+    /// Index of the currently linked timestamp.
+    /// </summary>
+    public int LinkIndex
+    {
+        get => _linkIndex;
+        set => SetProperty(ref _linkIndex, value);
     }
 
     /// <summary>

@@ -122,7 +122,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     /// <param name="text">Text of the current line</param>
     /// <param name="actualIndex">Actual index of the current line</param>
     /// <param name="linked">Current line is linked to another line</param>
-    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int actualIndex, bool linked)
+    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int actualIndex, bool linked, int linkIndex)
     {
         // set parent editor to provided one
         _editor = sender;
@@ -132,7 +132,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         _editor.PropertyChanged += OnPlayerStateChanged;
         
         // create flattened lyric from provided data
-        FlattenedLyrics = new(time, text, actualIndex, linked);
+        FlattenedLyrics = new(time, text, actualIndex, linked, linkIndex);
     }
 
     public void Dispose()
