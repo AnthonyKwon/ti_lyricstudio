@@ -47,7 +47,7 @@ namespace ti_Lyricstudio.Views.Controls
             AffectsRender<CustomBackgroundControl>(ArtworkProperty, RenderScaleProperty);
         }
 
-        private SKBitmap? artwork;
+        private SKBitmap? _artwork;
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
         {
@@ -68,8 +68,8 @@ namespace ti_Lyricstudio.Views.Controls
 
             if (newProperty.Property == ArtworkProperty)
             {
-                artwork?.Dispose();
-                artwork = null;
+                _artwork?.Dispose();
+                _artwork = null;
 
                 if (newProperty.NewValue is Bitmap newArtwork)
                 {
@@ -79,7 +79,7 @@ namespace ti_Lyricstudio.Views.Controls
                     using MemoryStream stream = new();
                     scaled.Save(stream);
                     stream.Position = 0;
-                    artwork = SKBitmap.Decode(stream);
+                    _artwork = SKBitmap.Decode(stream);
                 }
             }
         }
@@ -98,7 +98,7 @@ namespace ti_Lyricstudio.Views.Controls
         {
             CustomBackgroundDrawOperation operation = new(
                 new Rect(0, 0, Bounds.Width, Bounds.Height),
-                artwork, (float)RenderScale, (float)Offset);
+                _artwork, (float)RenderScale, (float)Offset);
             context.Custom(operation);
         }
     }

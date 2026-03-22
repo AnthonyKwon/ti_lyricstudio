@@ -1,58 +1,57 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace ti_Lyricstudio.Models
+namespace ti_Lyricstudio.Models;
+
+public class FlattenedLyricData(LyricTime time, string text, int line, bool isLinked) : ObservableObject
 {
-    public class FlattenedLyricData(LyricTime time, string text, int line, bool isLinked) : ObservableObject
+    private LyricTime _time = time;  // time of the current line
+    private string _text = text;  // text of the current line
+    private int _line = line;   // line of the current line
+    private bool _isLinked = isLinked;  // check if current line is linked to other line
+
+    /// <summary>
+    /// Text of the lyric. (as string)
+    /// </summary>
+    public string Text
     {
-        private LyricTime _time = time;  // time of the current line
-        private string _text = text;  // text of the current line
-        private int _line = line;   // line of the current line
-        private bool _isLinked = isLinked;  // check if current line is linked to other line
+        get => _text;
+        set => SetProperty(ref _text, value);
+    }
 
-        /// <summary>
-        /// Text of the lyric. (as string)
-        /// </summary>
-        public string Text
-        {
-            get => _text;
-            set => SetProperty(ref _text, value);
-        }
+    /// <summary>
+    /// Time of the lyric.
+    /// </summary>
+    public LyricTime Time
+    {
+        get => _time;
+        set => SetProperty(ref _time, value);
+    }
 
-        /// <summary>
-        /// Time of the lyric.
-        /// </summary>
-        public LyricTime Time
-        {
-            get => _time;
-            set => SetProperty(ref _time, value);
-        }
+    /// <summary>
+    /// Actual line number of the flattened line.
+    /// </summary>
+    public int Line
+    {
+        get => _line;
+        set => SetProperty(ref _line, value);
+    }
 
-        /// <summary>
-        /// Actual line number of the flattened line.
-        /// </summary>
-        public int Line
-        {
-            get => _line;
-            set => SetProperty(ref _line, value);
-        }
+    /// <summary>
+    /// Checks if current line is linked to other line in original lyrics.
+    /// Returns true if current line is linked to others.
+    /// </summary>
+    public bool IsLinked
+    {
+        get => _isLinked;
+        set => SetProperty(ref _isLinked, value);
+    }
 
-        /// <summary>
-        /// Checks if current line is linked to other line in original lyrics.
-        /// Returns true if current line is linked to other.
-        /// </summary>
-        public bool IsLinked
-        {
-            get => _isLinked;
-            set => SetProperty(ref _isLinked, value);
-        }
-
-        /// <summary>
-        /// Get current lyric as LRC-formatted string.
-        /// </summary>
-        /// <returns>LRC-formatted string of current lyric</returns>
-        public override string ToString()
-        {
-            return $"[{_time}]{_text}";
-        }
+    /// <summary>
+    /// Get current lyric as LRC-formatted string.
+    /// </summary>
+    /// <returns>LRC-formatted string of current lyric</returns>
+    public override string ToString()
+    {
+        return $"[{_time}]{_text}";
     }
 }

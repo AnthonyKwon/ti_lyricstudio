@@ -3,66 +3,65 @@ using System.Collections.ObjectModel;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace ti_Lyricstudio.Models
+namespace ti_Lyricstudio.Models;
+
+/// <summary>
+/// Object for the single line of lyric.
+/// </summary>
+public class LyricData : ObservableObject
 {
+    private ObservableCollection<LyricTime>? _time;  // list of the time of current lyric
+    private string _text = string.Empty;  // text of the current lyric
+
     /// <summary>
-    /// Object for the single line of lyric.
+    /// Text of the lyric. (as string)
     /// </summary>
-    public class LyricData : ObservableObject
+    public string Text
     {
-        private ObservableCollection<LyricTime>? _time;  // list of the time of current lyric
-        private string _text = string.Empty;  // text of the current lyric
+        get => _text;
+        set => SetProperty(ref _text, value);
+    }
 
-        /// <summary>
-        /// Text of the lyric. (as string)
-        /// </summary>
-        public string Text
+    /// <summary>
+    /// Time of the lyric. (as list of the LyricTime object)
+    /// </summary>
+    public ObservableCollection<LyricTime> Time
+    {
+        get => _time ??= [];  // null checked but shouldn't be null under normal condition!
+        init
         {
-            get => _text;
-            set => SetProperty(ref _text, value);
+            if (value == null)
+                throw new ArgumentNullException(nameof(value), "Time object should not be null.");
+
+            SetProperty(ref _time, value);
         }
+    }
 
-        /// <summary>
-        /// Time of the lyric. (as list of the LyricTime object)
-        /// </summary>
-        public ObservableCollection<LyricTime> Time
+    /// <summary>
+    /// Get current lyric as LRC-formatted string.
+    /// </summary>
+    /// <returns>LRC-formatted string of current lyric</returns>
+    public override string ToString()
+    {
+        // string to return
+        StringBuilder sb = new();
+
+        // loop over timestamp only when _time is not null
+        if (_time != null)
         {
-            get => _time ??= [];  // null checked but shouldn't be null under normal condition!
-            set
+            foreach (LyricTime t in _time)
             {
-                if (value == null)
-                    throw new ArgumentNullException(nameof(value), "Time object should not be null.");
+                // ignore the empty timestamp
+                if (t.IsEmpty) continue;
 
-                SetProperty(ref _time, value);
+                // append all existing timestamp to string
+                sb.Append($"[{t}]");
             }
         }
+        // append lyric text to string
+        sb.Append(_text);
 
-        /// <summary>
-        /// Get current lyric as LRC-formatted string.
-        /// </summary>
-        /// <returns>LRC-formatted string of current lyric</returns>
-        public override string ToString()
-        {
-            // string to return
-            StringBuilder sb = new();
-
-            // loop over timestamp only when _time is not null
-            if (_time != null)
-            {
-                foreach (LyricTime t in _time)
-                {
-                    // ignore the empty timestamp
-                    if (t.IsEmpty == true) continue;
-
-                    // append all existing timestamp to string
-                    sb.Append($"[{t}]");
-                }
-            }
-            // append lyric text to string
-            sb.Append(_text);
-
-            // return final string
-            return sb.ToString();
-        }
+        // return final string
+        return sb.ToString();
     }
 }

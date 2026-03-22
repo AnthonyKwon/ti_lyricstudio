@@ -12,7 +12,7 @@ namespace ti_Lyricstudio.Views.Controls;
 public partial class Editor : UserControl
 {
     // view model of the editor
-    private EditorViewModel? viewModel;
+    private EditorViewModel? _viewModel;
 
     // width and height of the current view
     private double _actualViewHeight;
@@ -25,40 +25,40 @@ public partial class Editor : UserControl
     
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        PlayerUIWindow root = e.Root as PlayerUIWindow;
-        root.AddHandler(PointerPressedEvent, Editor_BackgroundPressed, RoutingStrategies.Bubble);
+        PlayerUIWindow? root = e.Root as PlayerUIWindow;
+        root?.AddHandler(PointerPressedEvent, Editor_BackgroundPressed, RoutingStrategies.Bubble);
     }
 
     private void Editor_DetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        PlayerUIWindow root = e.Root as PlayerUIWindow;
-        root.RemoveHandler(PointerPressedEvent, Editor_BackgroundPressed);
+        PlayerUIWindow? root = e.Root as PlayerUIWindow;
+        root?.RemoveHandler(PointerPressedEvent, Editor_BackgroundPressed);
     }
 
     private void Editor_BackgroundPressed(object? sender, PointerPressedEventArgs e)
     {
         // ignore if viewModel or lyrics are not initialized
-        if (viewModel?.Lines == null || viewModel.SelectedLines == null) return;
+        if (_viewModel?.Lines == null) return;
 
         //
         if (e.Handled || this.IsVisualAncestorOf(e.Source as Visual)) return;
 
         // commit any in-progress edit before clearing selection
-        if (viewModel.IsEditing)
-            viewModel.ExitEditMode(true);
+        if (_viewModel.IsEditing)
+            _viewModel.ExitEditMode(true);
 
-        viewModel.SelectedLines.Clear();
+        _viewModel.SelectedLines.Clear();
     }
 
     private void Editor_DataContextChanged(object? sender, EventArgs e)
     {
         // unsubscribe from old view model
-        if (viewModel != null)
-            viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        if (_viewModel != null)
+            _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
 
         // get view model of current editor
-        viewModel = DataContext as EditorViewModel ?? throw new MemberAccessException("Failed to load view model.");
-        viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        _viewModel = DataContext as EditorViewModel ?? throw new MemberAccessException("Failed to load view model.");
+        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -75,16 +75,19 @@ public partial class Editor : UserControl
 
     private void UpdateScrollPosition()
     {
-        int idx = viewModel.ActiveLineIndex;
+        // ignore when viewmodel is not initialized
+        if (_viewModel == null) return;
+        
+        int idx = _viewModel.ActiveLineIndex;
         double height = EditorLineViewModel.LineHeight;
         double newPos = idx < 0 ? 0 : (idx * height) + (height / 2) - (_actualViewHeight / 2);
-        EditorScroll.Offset = new Avalonia.Vector(0, newPos);
+        EditorScroll.Offset = new Vector(0, newPos);
     }
 
     private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)
     {
         // ignore if viewModel is not initialized
-        if (viewModel == null) return;
+        if (_viewModel == null) return;
 
         // save current size to variable
         _actualViewHeight = EditorScroll.Bounds.Height;
@@ -94,7 +97,7 @@ public partial class Editor : UserControl
     private void EditorLine_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // ignore when workspace are not initialized
-        if (viewModel?.Lines == null || viewModel?.SelectedLines == null) return;
+        if (_viewModel?.Lines == null || _viewModel?.SelectedLines == null) return;
 
         // ignore when event sent from invalid object
         if (sender is not Border control) return;
@@ -106,14 +109,14 @@ public partial class Editor : UserControl
         if (line == null) return;
 
         // set selected lines index to current line
-        viewModel.SelectLine(line);
+        _viewModel.SelectLine(line);
     }
 
     // switch to Edit mode when user double-tapped the line (in Select mode)
     private void LineText_DoubleTapped(object? sender, TappedEventArgs e)
     {
         // ignore when workspace is not initialized
-        if (viewModel?.Lines == null) return;
+        if (_viewModel?.Lines == null) return;
 
         // ignore when event sent from invalid object
         if (sender is not (Panel or AutoScrollTextBlock)) return;
@@ -131,22 +134,22 @@ public partial class Editor : UserControl
             target = EditorEditTarget.Time;
 
         // enter edit mode (pauses playback if playing)
-        viewModel.EnterEditMode(line, target);
+        _viewModel.EnterEditMode(line, target);
     }
 
     // handle Enter/ESC key in edit mode TextBoxes
     private void EditTextBox_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (viewModel == null || !viewModel.IsEditing) return;
+        if (_viewModel == null || !_viewModel.IsEditing) return;
 
         if (e.Key == Key.Enter)
         {
-            viewModel.ExitEditMode(true);
+            _viewModel.ExitEditMode(true);
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
-            viewModel.ExitEditMode(false);
+            _viewModel.ExitEditMode(false);
             e.Handled = true;
         }
     }

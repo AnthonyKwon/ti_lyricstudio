@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -8,7 +9,7 @@ namespace ti_Lyricstudio.Views.Controls;
 
 public partial class PlayerPanel : UserControl
 {
-    BindingExpressionBase subscription;
+    BindingExpressionBase _subscription;
 
     public PlayerPanel()
     {
@@ -21,24 +22,24 @@ public partial class PlayerPanel : UserControl
         TimeSlider.AddHandler(PointerReleasedEvent, Seekbar_Released, RoutingStrategies.Tunnel);
 
         // bind seekbar value to player duration variable
-        subscription = TimeSlider.Bind(Slider.ValueProperty, new Binding("Time"));
+        _subscription = TimeSlider.Bind(RangeBase.ValueProperty, new Binding("Time"));
     }
 
     // event when seekbar is pressed
-    public void Seekbar_Pressed(object? sender, PointerPressedEventArgs e)
+    private void Seekbar_Pressed(object? sender, PointerPressedEventArgs e)
     {
         // bind seekbar value from player duration variable
-        subscription.Dispose();
+        _subscription.Dispose();
         TimeSlider.Value = (double)(DataContext as PlayerPanelViewModel)?.Time;
     }
 
     // event when seekbar is released
-    public void Seekbar_Released(object? sender, PointerReleasedEventArgs e)
+    private void Seekbar_Released(object? sender, PointerReleasedEventArgs e)
     {
         long newTime = (long)(sender as Slider).Value;
         (DataContext as PlayerPanelViewModel)?.Seek(newTime);
 
         // bind seekbar value to player duration variable
-        subscription = TimeSlider.Bind(Slider.ValueProperty, new Binding("Time"));
+        _subscription = TimeSlider.Bind(RangeBase.ValueProperty, new Binding("Time"));
     }
 }

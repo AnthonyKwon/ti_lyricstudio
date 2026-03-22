@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using MsBox.Avalonia;
@@ -16,10 +15,8 @@ namespace ti_Lyricstudio.Views;
 public partial class PlayerUIWindow : Window
 {
     // title of the application
-    private readonly string appName = "ti:Lyricstudio";
-    private string? fileName;
-
-    BindingExpressionBase? subscription;
+    private readonly string _appName = "ti:Lyricstudio";
+    private string? _fileName;
 
     public PlayerUIWindow()
     {
@@ -36,8 +33,8 @@ public partial class PlayerUIWindow : Window
     /// <param name="editorOnly">Only dispose the EditorView instance. (false by default)</param>
     /// <returns></returns>
     /// <exception cref="MemberAccessException"></exception>
-        // close current workspace
-    public async Task<bool> CloseWorkspace(bool editorOnly = false)
+    // close current workspace
+    private async Task<bool> CloseWorkspace(bool editorOnly = false)
     {
         // get view model of current window
         PlayerUIWindowViewModel viewModel = DataContext as PlayerUIWindowViewModel ?? throw new MemberAccessException("Failed to load view model.");
@@ -57,9 +54,6 @@ public partial class PlayerUIWindow : Window
                 if (result != ButtonResult.Yes) return false;
             }
 
-            // unbind the source from EditorView
-            subscription?.Dispose();
-
             // EditorView disposed; stop here if user asked to dispose EditorView only
             if (editorOnly) return true;
 
@@ -74,9 +68,9 @@ public partial class PlayerUIWindow : Window
             AddHandler(PointerPressedEvent, FileOpen_Click, RoutingStrategies.Direct | RoutingStrategies.Tunnel);
 
             // reset the application title
-            Title = appName;
+            Title = _appName;
 
-            // file sucessfully closed; exit with truthy value
+            // file successfully closed; exit with truthy value
             return true;
         }
 
@@ -86,7 +80,7 @@ public partial class PlayerUIWindow : Window
 
     // UI interaction on user tries to open file
     // check if current workspace is modified and open file dialog
-    public async void FileOpen_Click(object? sender, RoutedEventArgs e)
+    private async void FileOpen_Click(object? sender, RoutedEventArgs e)
     {
         // get view model of current window
         PlayerUIWindowViewModel viewModel = DataContext as PlayerUIWindowViewModel ?? throw new MemberAccessException("Failed to load view model.");
@@ -95,7 +89,7 @@ public partial class PlayerUIWindow : Window
         if (!await CloseWorkspace()) return;
 
         // define audio file type that app can use
-        FilePickerFileType AudioAll = new("All Audios")
+        FilePickerFileType audioAll = new("All Audios")
         {
             Patterns = ["*.ape", "*.flac", "*.m4a", "*.mp3", "*.oga", "*.ogg", "*.opus", "*.wav", "*.wma"],
             AppleUniformTypeIdentifiers = ["mp3", "aiff", "wav", "midi", "mpeg4Audio"],
@@ -106,7 +100,7 @@ public partial class PlayerUIWindow : Window
         FilePickerOpenOptions openOptions = new()
         {
             Title = "Open workspace...",
-            FileTypeFilter = [AudioAll, FilePickerFileTypes.All],
+            FileTypeFilter = [audioAll, FilePickerFileTypes.All],
             AllowMultiple = false
         };
 
@@ -116,7 +110,7 @@ public partial class PlayerUIWindow : Window
         if (files.Count >= 1)
         {
             // try to open the file
-            viewModel.OpenFile(files[0].TryGetLocalPath() ?? throw new FileNotFoundException("Application is not able to get path of the selected file."));
+            await viewModel.OpenFile(files[0].TryGetLocalPath() ?? throw new FileNotFoundException("Application is not able to get path of the selected file."));
 
             // allocate DataContext to Player and make it visible
             OpenFileGuide.IsVisible = false;
@@ -126,10 +120,10 @@ public partial class PlayerUIWindow : Window
             RemoveHandler(PointerPressedEvent, FileOpen_Click);
 
             // set fileName as current file
-            fileName = Path.ChangeExtension(files[0].Name, ".lrc");
+            _fileName = Path.ChangeExtension(files[0].Name, ".lrc");
 
             // update title as current workspace
-            Title = $"{appName} :: {fileName}";
+            Title = $"{_appName} :: {_fileName}";
         }
     }
     

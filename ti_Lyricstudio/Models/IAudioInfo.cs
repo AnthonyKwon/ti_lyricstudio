@@ -1,13 +1,11 @@
-﻿using Avalonia.Media;
-using Avalonia.Media.Imaging;
+﻿using Avalonia.Media.Imaging;
 
-namespace ti_Lyricstudio.Models
+namespace ti_Lyricstudio.Models;
+
+public interface IAudioInfo
 {
-    public interface IAudioInfo
-    {
-        string Title { get; }
-        string Artist { get; }
-        string Album { get; }
-        Bitmap Artwork { get; }
-    }
+    string Title { get; }
+    string Artist { get; }
+    string Album { get; }
+    Bitmap Artwork { get; }
 }

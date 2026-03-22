@@ -2,22 +2,21 @@ using System;
 using System.Threading.Tasks;
 using ti_Lyricstudio.States;
 
-namespace ti_Lyricstudio.Models
+namespace ti_Lyricstudio.Models;
+
+public interface IAudioPlayer
 {
-    public interface IAudioPlayer
-    {
-        long Duration { get; }
-        PlayerState State { get; }
-        long Time { get; set; }
+    long Duration { get; }
+    PlayerState State { get; }
+    long Time { get; set; }
 
-        event EventHandler<PlayerState>? PlayerStateChangedEvent;
+    event EventHandler<PlayerState>? PlayerStateChangedEvent;
 
-        void Close();
-        void FastForward();
-        Task Open(string file);
-        void Pause();
-        void Play();
-        void Rewind();
-        void Stop();
-    }
+    void Close();
+    void FastForward();
+    Task Open(string file);
+    void Pause();
+    void Play();
+    void Rewind();
+    void Stop();
 }

@@ -104,7 +104,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         OnPropertyChanged(nameof(TimeOpacity));
     }
     
-    public void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(_editor.PlayerState)) return;
         OnPropertyChanged(nameof(ActionBarWidth));
