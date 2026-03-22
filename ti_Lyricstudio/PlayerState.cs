@@ -1,4 +1,4 @@
-﻿namespace ti_Lyricstudio
+﻿namespace ti_Lyricstudio.States
 {
     public enum PlayerState
     {
@@ -6,5 +6,15 @@
         Paused,
         Stopped,
         Nothing
+    }
+    
+    /// <summary>
+    /// State of the lyrics line associated with the editor.
+    /// </summary>
+    public enum EditorLineState
+    {
+        Normal,
+        Selected,
+        Editing
     }
 }

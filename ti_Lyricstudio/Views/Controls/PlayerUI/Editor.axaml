@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 			 xmlns:vm="using:ti_Lyricstudio.ViewModels"
-			 xmlns:models="using:ti_Lyricstudio.Models"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 			 xmlns:conv="clr-namespace:ti_Lyricstudio.Converters.Editor;assembly=ti_Lyricstudio"
@@ -15,13 +14,7 @@
 
 	<UserControl.Resources>
 		<!-- Definition of resource converters -->
-		<conv:ActionBarWidthConverter x:Key="ActionBarWidthConverter"/>
-		<conv:LineBgColorConverter x:Key="BgColorConverter"/>
-		<conv:LineFgColorConverter x:Key="FgColorConverter"/>
-		<conv:TextBoxVisibilityConverter x:Key="TextBoxVisibilityConverter"/>
-		<conv:TextOpacityConverter x:Key="TextOpacityConverter"/>
-		<conv:TextOverflowConverter x:Key="TextOverflowConverter"/>
-		<conv:TextScrollConverter x:Key="TextScrollConverter"/>
+		<conv:LyricTimeConverter x:Key="LyricTimeConverter"/>
 	</UserControl.Resources>
 
 	<ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" SizeChanged="Editor_SizeChanged">
@@ -30,47 +23,30 @@
 				<VectorTransition Property="Offset" Duration="0:0:0.1" Easing="CubicEaseOut"/>
 			</Transitions>
 		</ScrollViewer.Transitions>
-		<ItemsControl x:Name="EditorView" ItemsSource="{Binding FlattenedLyrics}">
+		<ItemsControl x:Name="EditorView" ItemsSource="{Binding Lines}">
 			<ItemsControl.ItemsPanel>
 				<ItemsPanelTemplate>
 					<VirtualizingStackPanel/>
 				</ItemsPanelTemplate>
 			</ItemsControl.ItemsPanel>
 			<ItemsControl.ItemTemplate>
-				<DataTemplate x:DataType="models:FlattenedLyricData">
+				<DataTemplate x:DataType="vm:EditorLineViewModel">
 					<Border
+						Background="{Binding LineBgBrush}"
 						CornerRadius="4"  Focusable="True"
 						PointerPressed="EditorLine_PointerPressed"
-						Height="{ReflectionBinding $parent[UserControl].DataContext.LineHeight}">
-						<Border.Background>
-							<MultiBinding Converter="{StaticResource BgColorConverter}">
-								<Binding Path="IsSelected"/>
-								<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
-							</MultiBinding>
-						</Border.Background>
+						Height="{Binding LineHeight}">
 						<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*" ColumnSpacing="10">
 							<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="Auto,30">
 								<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent"
 								       DoubleTapped="LineText_DoubleTapped">
 									<TextBlock x:Name="Timestamp"
+									           Foreground="{Binding LineFgBrush}"
+									           Opacity="{Binding TimeOpacity}"
 									           Margin="10,0" VerticalAlignment="Center"
 									           FontFamily="{StaticResource BarlowCondensed}"
 									           FontFeatures="+tnum" FontSize="26"
-									           Text="{Binding Time}">
-										<TextBlock.Foreground>
-											<MultiBinding Converter="{StaticResource FgColorConverter}">
-												<Binding Path="IsSelected"/>
-												<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
-												<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
-											</MultiBinding>
-										</TextBlock.Foreground>
-										<TextBlock.Opacity>
-											<MultiBinding Converter="{StaticResource TextOpacityConverter}" ConverterParameter="Time">
-												<Binding Path="Active"/>
-												<Binding Path="IsBusy"/>
-												<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
-											</MultiBinding>
-										</TextBlock.Opacity>
+									           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
 										<TextBlock.Transitions>
 											<Transitions>
 												<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
@@ -79,28 +55,25 @@
 									</TextBlock>
 								</Panel>
 								<TextBox Grid.Column="0" x:Name="TimeInput" BorderThickness="0"
-								         Background="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"
-								         Foreground="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
-								         CaretBrush="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
+								         Background="{Binding FgBrush}"
+								         Foreground="{Binding BgBrush}"
+								         CaretBrush="{Binding BgBrush}"
 								         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+								         KeyDown="EditTextBox_KeyDown"
 								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="26"
-								         Text="{Binding Time}"
-								         KeyDown="EditTextBox_KeyDown">
-									<TextBox.IsVisible>
-										<MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}" ConverterParameter="Time">
-											<Binding Path="IsEditing"/>
-											<Binding Path="$parent[UserControl].DataContext.EditTarget"/>
-										</MultiBinding>
-									</TextBox.IsVisible>
+								         Text="{Binding FlattenedLyrics.Time,
+												Converter={StaticResource LyricTimeConverter},
+												UpdateSourceTrigger=LostFocus}"
+								         IsVisible="{Binding EditingTime}">
 									<TextBox.Styles>
 										<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
 											<Setter Property="BorderThickness" Value="0"/>
-											<Setter Property="Background" Value="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"/>
+											<Setter Property="Background" Value="{Binding LineFgBrush}"/>
 											<Setter Property="CornerRadius" Value="4"/>
 										</Style>
 										<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
 											<Setter Property="BorderThickness" Value="0"/>
-											<Setter Property="Background" Value="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"/>
+											<Setter Property="Background" Value="{Binding LineFgBrush}"/>
 											<Setter Property="CornerRadius" Value="4"/>
 										</Style>
 									</TextBox.Styles>
@@ -108,45 +81,27 @@
 								<!-- Add 1px bottom margin to match height with Time text -->
 								<controls:EditorButton Grid.Column="1" x:Name="AddLinkedLine" Width="30" Height="29"
 								                       Margin="0,0,0,1"
-								                       Background="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
+								                       Background="{Binding LineBgBrush}"
 								                       Icon="{StaticResource AddLinkedLineIcon}">
 									<controls:EditorButton.IsVisible>
 										<MultiBinding Converter="{x:Static BoolConverters.And}">
-											<Binding Path="IsSelected"/>
-											<Binding Path="!$parent[UserControl].DataContext.IsPlaying"/>
+											<Binding Path="Selected"/>
+											<Binding Path="!IsPlaying"/>
 										</MultiBinding>
 									</controls:EditorButton.IsVisible>
 								</controls:EditorButton>
 							</Grid>
 							<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*" HorizontalAlignment="Stretch">
 								<controls:AutoScrollTextBlock Grid.Column="0" x:Name="AutoscrollText"
+								                        DoubleTapped="LineText_DoubleTapped"
+								                        Foreground="{Binding LineFgBrush}"
+								                        IsScrollActive="{Binding ScrollActive}"
+								                        OverflowWidth="{Binding ScrollOverflow}"
+								                        Opacity="{Binding TextOpacity}"
 								                        VerticalAlignment="Center" TextAlignment="Center"
-								                        Text="{Binding Text}"
 								                        FontSize="26" FontWeight="Medium"
-								                        OverflowWidth="{Binding IsSelected,
-								                        Converter={StaticResource TextOverflowConverter}}"
-								                        DoubleTapped="LineText_DoubleTapped">
-									<controls:AutoScrollTextBlock.Foreground>
-										<MultiBinding Converter="{StaticResource FgColorConverter}">
-											<Binding Path="IsSelected"/>
-											<Binding Path="$parent[UserControl].DataContext.BgBrush"/>
-											<Binding Path="$parent[UserControl].DataContext.FgBrush"/>
-										</MultiBinding>
-									</controls:AutoScrollTextBlock.Foreground>
-									<controls:AutoScrollTextBlock.IsScrollActive>
-										<MultiBinding Converter="{StaticResource TextScrollConverter}">
-											<Binding Path="Active"/>
-											<Binding Path="IsBusy"/>
-											<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
-										</MultiBinding>
-									</controls:AutoScrollTextBlock.IsScrollActive>
-									<controls:AutoScrollTextBlock.Opacity>
-										<MultiBinding Converter="{StaticResource TextOpacityConverter}" ConverterParameter="Text">
-											<Binding Path="Active"/>
-											<Binding Path="IsBusy"/>
-											<Binding Path="$parent[UserControl].DataContext.IsPlaying"/>
-										</MultiBinding>
-									</controls:AutoScrollTextBlock.Opacity>
+								                        Text="{Binding FlattenedLyrics.Text,
+																UpdateSourceTrigger=LostFocus}">
 									<controls:AutoScrollTextBlock.Transitions>
 										<Transitions>
 											<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
@@ -155,60 +110,54 @@
 								</controls:AutoScrollTextBlock>
 								<TextBox Grid.Column="0" x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
 								         BorderThickness="0"  CornerRadius="4" 
-								         Background="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"
-								         Foreground="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
-								         CaretBrush="{ReflectionBinding $parent[UserControl].DataContext.BgBrush}"
+								         Background="{Binding FgBrush}"
+								         Foreground="{Binding BgBrush}"
+								         CaretBrush="{Binding BgBrush}"
+								         IsVisible="{Binding EditingText}"
 								         VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-								         FontSize="26" FontWeight="Medium" Text="{Binding Text}"
+								         FontSize="26" FontWeight="Medium" Text="{Binding FlattenedLyrics.Text}"
 								         KeyDown="EditTextBox_KeyDown">
-									<TextBox.IsVisible>
-										<MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}" ConverterParameter="Text">
-											<Binding Path="IsEditing"/>
-											<Binding Path="$parent[UserControl].DataContext.EditTarget"/>
-										</MultiBinding>
-									</TextBox.IsVisible>
 									<TextBox.Styles>
 										<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
 											<Setter Property="BorderThickness" Value="0"/>
-											<Setter Property="Background" Value="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"/>
+											<Setter Property="Background" Value="{Binding FgBrush}"/>
 											<Setter Property="CornerRadius" Value="4"/>
 										</Style>
 										<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
 											<Setter Property="BorderThickness" Value="0"/>
-											<Setter Property="Background" Value="{ReflectionBinding $parent[UserControl].DataContext.FgBrush}"/>
+											<Setter Property="Background" Value="{Binding FgBrush}"/>
 											<Setter Property="CornerRadius" Value="4"/>
 										</Style>
 									</TextBox.Styles>
 								</TextBox>
 								<Border Grid.Column="0" x:Name="ActionBar" CornerRadius="4" HorizontalAlignment="Right" 
-								        Width="{ReflectionBinding $parent[UserControl].DataContext.PlayerState,
-								        Converter={StaticResource ActionBarWidthConverter}}"
-								        IsVisible="{Binding IsSelected}">
+								        Width="{Binding ActionBarWidth}"
+								        IsVisible="{Binding Selected}">
 									<Border.Background>
 										<LinearGradientBrush StartPoint="5%,100%" EndPoint="20%,100%">
-											<GradientStop Color="{ReflectionBinding $parent[UserControl].DataContext.FgColorStop1}" Offset="0"/>
-											<GradientStop Color="{ReflectionBinding $parent[UserControl].DataContext.FgColorStop2}" Offset="1"/>
+											<GradientStop Color="{Binding GradientStop1}" Offset="0"/>
+											<GradientStop Color="{Binding GradientStop2}" Offset="1"/>
 										</LinearGradientBrush>
 									</Border.Background>
 									<StackPanel Orientation="Horizontal" Spacing="4"
 									            HorizontalAlignment="Right" Margin="8, 0">
 										<controls:EditorButton x:Name="SetTimeBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding $parent[UserControl].DataContext.IsNotStopped}"
+										                       IsVisible="{Binding IsNotStopped}"
 										                       Icon="{StaticResource SetTimeIcon}"/>
 										<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding !$parent[UserControl].DataContext.IsPlaying}"
+										                       IsVisible="{Binding IsPlaying}"
 										                       Icon="{StaticResource AddRowIcon}"/>
 										<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding !$parent[UserControl].DataContext.IsPlaying}"
+										                       IsVisible="{Binding IsPlaying}"
 										                       Icon="{StaticResource AppendClipboardRowIcon}"/>
 										<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding !$parent[UserControl].DataContext.IsPlaying}"
+										                       IsVisible="{Binding IsPlaying}"
 										                       Icon="{StaticResource DeleteRowIcon}"/>
 										<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding !$parent[UserControl].DataContext.IsPlaying}"
+										                       IsVisible="{Binding IsPlaying}"
 										                       Icon="{StaticResource MoveRowUpIcon}"/>
 										<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
-										                       IsVisible="{ReflectionBinding !$parent[UserControl].DataContext.IsPlaying}"
+										                       IsVisible="{Binding IsPlaying}"
 										                       Icon="{StaticResource MoveRowDownIcon}"/>
 									</StackPanel>
 								</Border>

@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using ti_Lyricstudio.Models;
 using ti_Lyricstudio.ViewModels;
 
 namespace ti_Lyricstudio.Views.Controls;
@@ -40,7 +39,7 @@ public partial class Editor : UserControl
     private void Editor_BackgroundPressed(object? sender, PointerPressedEventArgs e)
     {
         // ignore if viewModel or lyrics are not initialized
-        if (viewModel == null || viewModel.FlattenedLyrics == null || viewModel.SelectedLines == null) return;
+        if (viewModel?.Lines == null || viewModel.SelectedLines == null) return;
 
         //
         if (e.Handled || this.IsVisualAncestorOf(e.Source as Visual)) return;
@@ -78,7 +77,7 @@ public partial class Editor : UserControl
     private void UpdateScrollPosition()
     {
         int idx = viewModel.ActiveLineIndex;
-        double height = viewModel.LineHeight;
+        double height = EditorLineViewModel.LineHeight;
         double newPos = idx < 0 ? 0 : (idx * height) + (height / 2) - (_actualViewHeight / 2);
         EditorScroll.Offset = new Avalonia.Vector(0, newPos);
     }
@@ -91,34 +90,31 @@ public partial class Editor : UserControl
         // save current size to variable
         _actualViewHeight = EditorScroll.Bounds.Height;
         _viewWidth = EditorView.Bounds.Width;
-
-        // update line width to scale with view width
-        viewModel.MaxLineWidth = _viewWidth - 100;
     }
 
     // switch to Select mode when user tapped the line (in View/Play mode)
     private void EditorLine_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // ignore when workspace are not initialized
-        if (viewModel?.FlattenedLyrics == null || viewModel?.SelectedLines == null) return;
+        if (viewModel?.Lines == null || viewModel?.SelectedLines == null) return;
 
         // ignore when event sent from invalid object
         if (sender is not Border control) return;
         
         // find current line and corresponding FlattenedLyricData
-        var controlData = (FlattenedLyricData)control.DataContext;
+        var controlData = (EditorLineViewModel)control.DataContext;
         
         // ignore when control is not valid
         if (controlData == null) return;
 
         // get index of current line
-        int index = viewModel.FlattenedLyrics.IndexOf(controlData);
+        int index = viewModel.Lines.IndexOf(controlData);
 
         // ignore when index is not valid
         if (index == -1) return;
 
         // ignore when index is already selected
-        if (viewModel.FlattenedLyrics[index].IsSelected) return;
+        if (viewModel.Lines[index].Selected) return;
 
         // set selected lines index to current line
         viewModel.SelectLine(index);
@@ -128,20 +124,20 @@ public partial class Editor : UserControl
     private void LineText_DoubleTapped(object? sender, TappedEventArgs e)
     {
         // ignore when workspace is not initialized
-        if (viewModel?.FlattenedLyrics == null) return;
+        if (viewModel?.Lines == null) return;
 
         // ignore when event sent from invalid object
         if (sender is not (Panel or AutoScrollTextBlock)) return;
 
         // find current line and corresponding FlattenedLyricData
         var control = (Control)sender;
-        var controlData = (FlattenedLyricData)control.DataContext;
+        var controlData = (EditorLineViewModel)control.DataContext;
         
         // ignore when control is not valid
         if (controlData == null) return;
 
         // get index of current line
-        int index = viewModel.FlattenedLyrics.IndexOf(controlData);
+        int index = viewModel.Lines.IndexOf(controlData);
 
         // ignore when index is not valid
         if (index == -1) return;

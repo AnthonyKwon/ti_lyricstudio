@@ -1,0 +1,136 @@
+using System.ComponentModel;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using ti_Lyricstudio.Models;
+using ti_Lyricstudio.States;
+
+namespace ti_Lyricstudio.ViewModels;
+
+public partial class EditorLineViewModel: ViewModelBase
+{
+    // parent editor that created this line
+    private readonly EditorViewModel _editor;
+    
+    // flattened lyrics object to be used in UI
+    [ObservableProperty]
+    private FlattenedLyricData _flattenedLyrics;
+    
+    // width of the action bar
+    public double ActionBarWidth => _editor.PlayerState switch
+    {
+        PlayerState.Playing => 46,
+        PlayerState.Paused => 230,
+        _ => 200
+    };
+    
+    // height of the line
+    public static double LineHeight { get; set; } = 55d;
+
+    // state of the current line
+    [ObservableProperty]
+    private EditorLineState _lineState = EditorLineState.Normal;  // state of the current line
+    
+    // edit target of the line
+    [ObservableProperty]
+    private EditorEditTarget _editTarget = EditorEditTarget.Time;
+    
+    // Checks if current line is playing line.
+    [ObservableProperty]
+    private bool _active = true;
+    // Checks if current line is selected or editing.
+    private bool Busy => LineState is EditorLineState.Selected or EditorLineState.Editing;
+    // Checks if current line is selected.
+    public bool Selected => LineState == EditorLineState.Selected;
+    // Checks if current line is editing.
+    private bool Editing => LineState == EditorLineState.Editing;
+    
+    //
+    public bool EditingTime => Editing && EditTarget == EditorEditTarget.Time;
+    public bool EditingText => Editing && EditTarget == EditorEditTarget.Text;
+    //
+    public IBrush LineBgBrush => Selected ? FgBrush : Brushes.Transparent;
+    public IBrush LineFgBrush => Selected ? BgBrush : FgBrush;
+    //
+    public Color GradientStop1 => new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
+    public Color GradientStop2 => new(FgBrush.Color.A, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
+    //
+    public bool ScrollActive => Active && IsPlaying != Busy;
+    public double ScrollOverflow => Selected ? 190d : 0d;
+    //
+    public double TimeOpacity => Active ? (IsPlaying != Busy ? 1d : 0.4d) : 0.4d;
+    public double TextOpacity => Active ? 1d : 0.4d;
+    
+    //
+    public bool IsPlaying => _editor.PlayerState == PlayerState.Playing;
+
+    //
+    public bool IsNotStopped => _editor.PlayerState != PlayerState.Stopped &&
+                                _editor.PlayerState != PlayerState.Nothing;
+    
+    // events to subscribe state changes
+    partial void OnActiveChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ScrollActive));
+        OnPropertyChanged(nameof(TimeOpacity));
+        OnPropertyChanged(nameof(TextOpacity));
+    }
+
+    private void OnColorChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(FgBrush) or nameof(BgBrush))) return;
+        OnPropertyChanged(nameof(LineBgBrush));
+        OnPropertyChanged(nameof(LineFgBrush));
+        OnPropertyChanged(nameof(GradientStop1));
+        OnPropertyChanged(nameof(GradientStop2));
+    }
+    
+    partial void OnEditTargetChanged(EditorEditTarget value)
+    {
+        OnPropertyChanged(nameof(EditingTime));
+        OnPropertyChanged(nameof(EditingText));
+    }
+    
+    partial void OnLineStateChanged(EditorLineState value)
+    {
+        OnPropertyChanged(nameof(ActionBarWidth));
+        OnPropertyChanged(nameof(EditingTime));
+        OnPropertyChanged(nameof(EditingText));
+        OnPropertyChanged(nameof(IsNotStopped));
+        OnPropertyChanged(nameof(LineBgBrush));
+        OnPropertyChanged(nameof(LineFgBrush));
+        OnPropertyChanged(nameof(ScrollOverflow));
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(TimeOpacity));
+    }
+    
+    private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(_editor.PlayerState)) return;
+        OnPropertyChanged(nameof(ActionBarWidth));
+        OnPropertyChanged(nameof(IsPlaying));
+        OnPropertyChanged(nameof(IsNotStopped));
+        OnPropertyChanged(nameof(ScrollActive));
+        OnPropertyChanged(nameof(TimeOpacity));
+    }
+
+    /// <summary>
+    /// Create new EditorLineViewModel object with <see cref="FlattenedLyricData"/>.
+    /// </summary>
+    /// <param name="sender"><see cref="EditorViewModel"/> object initiated this creation.</param>
+    /// <param name="time"><see cref="LyricTime"/> object of the current line</param>
+    /// <param name="text">Text of the current line</param>
+    /// <param name="actualIndex">Actual index of the current line</param>
+    /// <param name="linked">Current line is linked to another line</param>
+    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int actualIndex, bool linked)
+    {
+        // set parent editor to provided one
+        _editor = sender;
+        
+        // subscribe property change event
+        PropertyChanged += OnColorChanged;
+        PropertyChanged += OnPlayerStateChanged;
+        
+        // create flattened lyric from provided data
+        FlattenedLyrics = new(time, text, actualIndex, linked);
+    }
+}
