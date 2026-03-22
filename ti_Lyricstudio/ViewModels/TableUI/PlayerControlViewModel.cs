@@ -85,7 +85,7 @@ namespace ti_Lyricstudio.ViewModels
         // this function should only used as handler of AudioPlayer.PlayerStateChangedEvent,
         // so null warning can be disabled
 #pragma warning disable CS8602
-        private void PlayerStateChanged(object? sender, PlayerState oldState)
+        private void StateChanged(object? sender, PlayerState oldState)
         {
             switch (_player.State)
             {
@@ -135,7 +135,7 @@ namespace ti_Lyricstudio.ViewModels
             await _player.Open(audioPath);
 
             // register event handler to player
-            _player.PlayerStateChangedEvent += PlayerStateChanged;
+            _player.StateChangedEvent += StateChanged;
 
             // set the audio duration
             Duration = _player.Duration;
@@ -154,7 +154,7 @@ namespace ti_Lyricstudio.ViewModels
             _player.Close();
 
             // unregister event handler from player
-            _player.PlayerStateChangedEvent -= PlayerStateChanged;
+            _player.StateChangedEvent -= StateChanged;
 
             // reset the audio duration
             Duration = -1;

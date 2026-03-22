@@ -70,21 +70,32 @@ public class AudioPlayer : IAudioPlayer
     // current state of the audio player
     public PlayerState State { get; private set; } = PlayerState.Nothing;
 
+    // volume of the audio player
+    public int Volume
+    {
+        get => _player?.Volume ?? 0;
+        set
+        {
+            if (_player == null) return;
+            _player.Volume = value;
+        }
+    }
+
     /// <summary>
     /// Media playing state of the player has changed<br/>
     /// Previous <see cref="PlayerState"/> is provided as parameter.
     /// </summary>
-    public event EventHandler<PlayerState>? PlayerStateChangedEvent;
-    private void PlayerStateChanged(PlayerState newState)
+    public event EventHandler<PlayerState>? StateChangedEvent;
+    private void StateChanged(PlayerState newState)
     {
-        // save old state to variable temporary
+        // store old state to variable
         PlayerState oldState = State;
 
-        // change the player state to new state
+        // change the player state to new one
         State = newState;
 
         // raise the player state changed event with old state
-        PlayerStateChangedEvent?.Invoke(this, oldState);
+        StateChangedEvent?.Invoke(this, oldState);
     }
 
     private void Player_Playing(object? sender, EventArgs e)
@@ -103,7 +114,7 @@ public class AudioPlayer : IAudioPlayer
         // start the stopwatch and the tracker thread
         _sw.Start();
             
-        PlayerStateChanged(PlayerState.Playing);
+        StateChanged(PlayerState.Playing);
     }
 
     private void Player_Paused(object? sender, EventArgs e)
@@ -114,7 +125,7 @@ public class AudioPlayer : IAudioPlayer
         // stop the stopwatch
         _sw.Stop();
             
-        PlayerStateChanged(PlayerState.Paused);
+        StateChanged(PlayerState.Paused);
     }
 
     private void Player_Stopped(object? sender, EventArgs e)
@@ -127,7 +138,7 @@ public class AudioPlayer : IAudioPlayer
         _sw.Reset();
         _sw.Offset = 0;
             
-        PlayerStateChanged(PlayerState.Stopped);
+        StateChanged(PlayerState.Stopped);
     }
         
     /// <summary>
@@ -213,7 +224,7 @@ public class AudioPlayer : IAudioPlayer
         _player.Stopped += Player_Stopped;
 
         // change player state to stopped
-        PlayerStateChanged(PlayerState.Stopped);
+        StateChanged(PlayerState.Stopped);
     }
 
     /// <summary>
@@ -260,7 +271,7 @@ public class AudioPlayer : IAudioPlayer
         State = PlayerState.Nothing;
 
         // notify the state change
-        PlayerStateChangedEvent?.Invoke(this, oldState);
+        StateChangedEvent?.Invoke(this, oldState);
     }
 
     // workaround: VLC goes to EndReached state when playback is finished.

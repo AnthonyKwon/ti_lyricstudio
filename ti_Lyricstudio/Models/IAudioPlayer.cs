@@ -10,7 +10,7 @@ public interface IAudioPlayer
     PlayerState State { get; }
     long Time { get; set; }
 
-    event EventHandler<PlayerState>? PlayerStateChangedEvent;
+    event EventHandler<PlayerState>? StateChangedEvent;
 
     void Close();
     void FastForward();

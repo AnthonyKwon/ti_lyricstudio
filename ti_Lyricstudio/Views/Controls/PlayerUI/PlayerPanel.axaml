@@ -16,7 +16,7 @@
 	</UserControl.Resources>
 
 	<UserControl.Styles>
-		<Style Selector="controls|PlayerSlider#PlayerSlider">
+		<Style Selector="controls|PlayerSlider">
 			<Setter Property="Transitions">
 				<Transitions>
 					<DoubleTransition Property="Opacity" Duration="0:0:0.1" Delay="0:0:2" Easing="QuadraticEaseIn"/>
@@ -25,7 +25,7 @@
 			<Setter Property="Opacity" Value="0.65"/>
 		</Style>
 
-		<Style Selector="controls|PlayerSlider#PlayerSlider:pointerover">
+		<Style Selector="controls|PlayerSlider:pointerover">
 			<Setter Property="Transitions">
 				<Transitions>
 					<DoubleTransition Property="Opacity" Duration="0:0:0.1" Easing="SineEaseIn"/>
@@ -35,7 +35,7 @@
 		</Style>
 	</UserControl.Styles>
 
-	<Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="20"
+	<Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="20"
 	      VerticalAlignment="Center">
 		<Image x:Name="Artwork" Grid.Row="0"
 			   Width="300" Height="300"
@@ -66,7 +66,7 @@
 						FallbackValue=00:00.00}"
 						HorizontalAlignment="Right"/>
 				</Grid>
-				<controls:PlayerSlider x:Name="PlayerSlider"
+				<controls:PlayerSlider x:Name="TimeSlider"
 				    Width="{Binding $parent.Bounds.Width}"
 					IsEnabled="{Binding IsNotStopped}"
 					Maximum="{Binding Duration, FallbackValue=0}"/>
@@ -94,6 +94,14 @@
 				<controls:PlayerButton x:Name="FastForwardBtn"
 					Icon="{StaticResource FastForwardIcon}"
 					Command="{Binding FastForwardCommand}"/>
+			</StackPanel>
+		</Grid>
+		<Grid Grid.Row="4" ColumnDefinitions="30,*" ColumnSpacing="10" Margin="50,0">
+			<controls:PlayerButton Grid.Column="0" x:Name="MuteButton"/>
+			<StackPanel Grid.Column="1">
+				<controls:PlayerSlider x:Name="VolumeSlider"
+				                       Value="{Binding Volume}"
+				                       Maximum="100"/>
 			</StackPanel>
 		</Grid>
 	</Grid>

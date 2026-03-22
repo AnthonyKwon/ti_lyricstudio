@@ -52,7 +52,7 @@ public partial class EditorViewModel : ViewModelBase
 
         // register audio player and its state change event
         _player = player;
-        _player.PlayerStateChangedEvent += Player_StateChanged;
+        _player.StateChangedEvent += Player_StateChanged;
 
         // initialize lyrics sync timer
         _syncTimer.Interval = TimeSpan.FromTicks(333333);

@@ -12,6 +12,10 @@ public partial class PlayerPanelViewModel : ViewModelBase
 {
     // audio player to control
     private readonly AudioPlayer _player;
+    
+    // volume of the audio player
+    [ObservableProperty]
+    public int _volume = 50;
 
     // DispatchTimer to track audio duration of the song
     private readonly DispatcherTimer _playerTimer = new();
@@ -56,14 +60,15 @@ public partial class PlayerPanelViewModel : ViewModelBase
     public PlayerPanelViewModel(AudioPlayer player)
     {
         // initialize the audio player
-        this._player = player;
+        _player = player;
+        Volume = _player.Volume;
 
         // initialize the player timer
         _playerTimer.Interval = TimeSpan.FromTicks(333333);
         _playerTimer.Tick += PlayerTimer_Tick;
 
         // subscribe to player state changes
-        this._player.PlayerStateChangedEvent += PlayerStateChanged;
+        _player.StateChangedEvent += StateChanged;
 
         // set player state to not ready
         State = PlayerState.Nothing;
@@ -77,8 +82,13 @@ public partial class PlayerPanelViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsNotStopped));
     }
 
+    partial void OnVolumeChanged(int value)
+    {
+        _player.Volume = value;
+    }
+
     // event handler for player state change
-    private void PlayerStateChanged(object? sender, PlayerState oldState)
+    private void StateChanged(object? sender, PlayerState oldState)
     {
         Dispatcher.UIThread.Post(() =>
         {
