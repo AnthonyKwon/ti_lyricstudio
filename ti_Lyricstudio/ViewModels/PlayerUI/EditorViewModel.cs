@@ -20,8 +20,7 @@ namespace ti_Lyricstudio.ViewModels
         private ObservableCollection<EditorLineViewModel>? _lines;
 
         // currently selected line from editor
-        [ObservableProperty]
-        private ObservableCollection<int>? _selectedLines = [];
+        public readonly ObservableCollection<EditorLineViewModel>? SelectedLines = new() { };
 
         // player to get track current audio duration
         private readonly AudioPlayer _player;
@@ -48,7 +47,7 @@ namespace ti_Lyricstudio.ViewModels
         {
             // register lyrics collection
             _lyrics = lyrics;
-            // regsiter data updated event to lyrics collection
+            // register data updated event to lyrics collection
             _lyrics.CollectionChanged += Lyrics_DataUpdated;
 
             // register audio player and its state change event
@@ -63,7 +62,7 @@ namespace ti_Lyricstudio.ViewModels
             SelectedLines.CollectionChanged += Editor_SelectionChanged;
         }
         
-        public void SelectLine(int index)
+        public void SelectLine(EditorLineViewModel line)
         {
             // throw exception when called without actual line selection
             if (SelectedLines == null)
@@ -80,7 +79,7 @@ namespace ti_Lyricstudio.ViewModels
             SelectedLines.CollectionChanged += Editor_SelectionChanged;
 
             // add line to selected index
-            SelectedLines.Add(index);
+            SelectedLines.Add(line);
         }
 
         /// <summary>
@@ -102,8 +101,8 @@ namespace ti_Lyricstudio.ViewModels
             if (PlayerState is PlayerState.Stopped or PlayerState.Nothing)
             {
                 HashSet<int> activeLineNumbers = [];
-                foreach (int index in SelectedLines)
-                    activeLineNumbers.Add(Lines[index].FlattenedLyrics.Line);
+                foreach (var line in SelectedLines)
+                    activeLineNumbers.Add(line.FlattenedLyrics.Line);
 
                 bool noneSelected = SelectedLines.Count == 0;
                 foreach (var line in Lines)
@@ -111,8 +110,8 @@ namespace ti_Lyricstudio.ViewModels
             }
 
             // mark chosen lines as selected
-            foreach (int index in SelectedLines)
-                Lines[index].LineState = EditorLineState.Selected;
+            foreach (var line in SelectedLines)
+                line.LineState = EditorLineState.Selected;
         }
 
         private void Player_StateChanged(object? sender, PlayerState oldState)
@@ -205,7 +204,7 @@ namespace ti_Lyricstudio.ViewModels
             _oldIndex = newIndex;
         }
 
-        public void EnterEditMode(int index, EditorEditTarget target)
+        public void EnterEditMode(EditorLineViewModel line, EditorEditTarget target)
         {
             if (Lines == null) return;
 
@@ -213,8 +212,8 @@ namespace ti_Lyricstudio.ViewModels
             if (_wasPlayingBeforeEdit)
                 _player.Pause();
 
-            Lines[index].EditTarget = target;
-            Lines[index].LineState = EditorLineState.Editing;
+            line.EditTarget = target;
+            line.LineState = EditorLineState.Editing;
             IsEditing = true;
         }
 
@@ -226,10 +225,10 @@ namespace ti_Lyricstudio.ViewModels
                 UpdateLyricText();
 
             // reset editing line back to Selected
-            foreach (int idx in SelectedLines)
+            foreach (var line in SelectedLines)
             {
-                if (Lines[idx].LineState == EditorLineState.Editing)
-                    Lines[idx].LineState = EditorLineState.Selected;
+                if (line.LineState == EditorLineState.Editing)
+                    line.LineState = EditorLineState.Selected;
             }
 
             IsEditing = false;
@@ -259,8 +258,8 @@ namespace ti_Lyricstudio.ViewModels
                 throw new InvalidOperationException("Updating multiple lines simultaneously is not supported.");
             
             // find index for LyricData and FlattenedLyricData
-            int flattenedIndex = SelectedLines[0];
-            int index = Lines[flattenedIndex].FlattenedLyrics.Line;
+            int flattenedIndex = Lines.IndexOf(SelectedLines[0]);
+            int index = SelectedLines[0].FlattenedLyrics.Line;
 
             switch (Lines[flattenedIndex].EditTarget)
             {

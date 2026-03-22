@@ -100,22 +100,13 @@ public partial class Editor : UserControl
         if (sender is not Border control) return;
         
         // find current line and corresponding FlattenedLyricData
-        var controlData = (EditorLineViewModel)control.DataContext;
+        var line = (EditorLineViewModel?)control.DataContext;
         
-        // ignore when control is not valid
-        if (controlData == null) return;
-
-        // get index of current line
-        int index = viewModel.Lines.IndexOf(controlData);
-
-        // ignore when index is not valid
-        if (index == -1) return;
-
-        // ignore when index is already selected
-        if (viewModel.Lines[index].Selected) return;
+        // ignore when line is not valid
+        if (line == null) return;
 
         // set selected lines index to current line
-        viewModel.SelectLine(index);
+        viewModel.SelectLine(line);
     }
 
     // switch to Edit mode when user double-tapped the line (in Select mode)
@@ -129,16 +120,10 @@ public partial class Editor : UserControl
 
         // find current line and corresponding FlattenedLyricData
         var control = (Control)sender;
-        var controlData = (EditorLineViewModel)control.DataContext;
+        var line = (EditorLineViewModel?)control.DataContext;
         
-        // ignore when control is not valid
-        if (controlData == null) return;
-
-        // get index of current line
-        int index = viewModel.Lines.IndexOf(controlData);
-
-        // ignore when index is not valid
-        if (index == -1) return;
+        // ignore when line is not valid
+        if (line == null) return;
 
         // determine edit target by double-tapped control
         EditorEditTarget target = EditorEditTarget.Text;
@@ -146,7 +131,7 @@ public partial class Editor : UserControl
             target = EditorEditTarget.Time;
 
         // enter edit mode (pauses playback if playing)
-        viewModel.EnterEditMode(index, target);
+        viewModel.EnterEditMode(line, target);
     }
 
     // handle Enter/ESC key in edit mode TextBoxes
