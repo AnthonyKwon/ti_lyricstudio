@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using System;
 using Avalonia;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,6 +17,9 @@ public partial class Editor : UserControl
 
     // width and height of the current view
     private double _actualViewHeight;
+    
+    // whether auto-scroll is blocked or not
+    private bool _scrollBlocked;
 
     public Editor()
     {
@@ -75,13 +79,29 @@ public partial class Editor : UserControl
 
     private void UpdateScrollPosition()
     {
-        // ignore when viewmodel is not initialized
-        if (_viewModel == null) return;
+        // ignore when viewmodel is not initialized or scroll is blocked
+        if (_viewModel == null || _scrollBlocked) return;
         
         int idx = _viewModel.ActiveLineIndex;
         double height = EditorLineViewModel.LineHeight;
-        double newPos = idx < 0 ? 0 : (idx * height) + (height / 2) - (_actualViewHeight / 2);
+        double oldPos = height * idx;
+
+        // check if active line is out of view
+        if (oldPos >= EditorScroll.Offset.Y && oldPos + height <= EditorScroll.Offset.Y + _actualViewHeight) return;
+        
+        // move scroll to new position
+        double newPos = idx < 0 ? 0 : (idx * height) - (_actualViewHeight / 4);
         EditorScroll.Offset = new Vector(0, newPos);
+    }
+
+    private void Editor_PointerEntered(object? sender, PointerEventArgs e)
+    {
+        _scrollBlocked = true;
+    }
+
+    private void Editor_PointerExited(object? sender, PointerEventArgs e)
+    {
+        _scrollBlocked = false;
     }
 
     private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)
@@ -97,7 +117,7 @@ public partial class Editor : UserControl
     private void EditorLine_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // ignore when workspace are not initialized
-        if (_viewModel?.Lines == null || _viewModel?.SelectedLines == null) return;
+        if (_viewModel?.Lines == null) return;
 
         // ignore when event sent from invalid object
         if (sender is not Border control) return;
@@ -151,6 +171,52 @@ public partial class Editor : UserControl
         {
             _viewModel.ExitEditMode(false);
             e.Handled = true;
+        }
+    }
+
+    private async void EditorButton_Click(object sender, RoutedEventArgs e)
+    {
+        // ignore when workspace are not initialized
+        if (_viewModel?.Lines == null) return;
+
+        // ignore when event sent from invalid object
+        if (sender is not EditorButton control) return;
+        
+        // find current line from ItemsControl
+        var line = (EditorLineViewModel?)control.DataContext;
+        
+        // ignore when line is not valid
+        if (line == null) return;
+
+        switch (control.Name)
+        {
+            case "SetTimeBtn":
+                _viewModel.SetTime(line);
+                break;
+            case "AddRowBtn":
+                _viewModel.AddRow(line);
+                break;
+            case "AppendClipboardRowBtn":
+                var topLevel = TopLevel.GetTopLevel(control);
+                var clipboard = topLevel?.Clipboard;
+                
+                // ignore when toplevel is not available
+                if (clipboard == null) return;
+                string? rawData = await clipboard.TryGetTextAsync();
+
+                // ignore when clipboard does not have any data
+                if (rawData == null || rawData.Trim() == "") return;
+                _viewModel.AppendRowFromClipboard(line, rawData);
+                break;
+            case "DeleteRowBtn":
+                _viewModel.DeleteRow(line);
+                break;
+            case "MoveRowUpBtn":
+                _viewModel.MoveRowUp(line);
+                break;
+            case "MoveRowDownBtn":
+                _viewModel.MoveRowDown(line);
+                break;
         }
     }
 }

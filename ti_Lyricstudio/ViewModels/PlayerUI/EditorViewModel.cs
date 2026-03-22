@@ -163,6 +163,9 @@ public partial class EditorViewModel : ViewModelBase
         // throw exception when workspace is not loaded
         if (_lyrics == null)
             throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
+
+        // cache the old selections by timestamp object
+        var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
             
         // dispose all previous lines
         if (Lines != null)
@@ -174,6 +177,13 @@ public partial class EditorViewModel : ViewModelBase
             from t in l.Time
             select new EditorLineViewModel(this, t, l.Text, _lyrics.IndexOf(l), l.Time.Count > 1);
         Lines = new(selection);
+        
+        // re-sync selection with newly flattened object
+        SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+        SelectedLines.Clear();
+        foreach (var line in Lines.Where(l => oldSelections.Contains(l.FlattenedLyrics.Time)))
+            line.LineState = EditorLineState.Selected;
+        SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }
 
     private void SyncTimer_Tick(object? sender, EventArgs e)
@@ -279,5 +289,112 @@ public partial class EditorViewModel : ViewModelBase
             
         // change the current line state back to select mode
         Lines[flattenedIndex].LineState = EditorLineState.Selected;
+    }
+
+    // set time of current row
+    public void SetTime(EditorLineViewModel line)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // create new timestamp object
+        LyricTime newTime = LyricTime.From(_player.Time);
+
+        // get index of previous timestamp
+        int index = line.FlattenedLyrics.Line;
+        int timestampIndex = 0;
+        for (int i = Lines.IndexOf(line) - 1; i >= 0 && Lines[i].FlattenedLyrics.Line == index; i++)
+            timestampIndex++;
+        
+        // change timestamp of target line to new one
+        line.FlattenedLyrics.Time = newTime;
+        _lyrics[index].Time[timestampIndex] = newTime;
+        
+        // move focus to next line
+        int nextLineIndex = index + 1 < Lines.Count - 1 ? index + 1 : Lines.Count - 1;
+        SelectedLines.Clear();
+        SelectedLines.Add(Lines[nextLineIndex]);
+    }
+    
+    // insert new row below current one
+    public void AddRow(EditorLineViewModel line)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // create empty LyricData object to insert
+        LyricData newData = new();
+        newData.Time.Add(new(0, 0, 0));
+        
+        // get unflattened index of current line
+        int index = line.FlattenedLyrics.Line;
+        
+        // insert row to LyricData collection
+        _lyrics.Insert(index + 1, newData);
+    }
+
+    public void AppendRowFromClipboard(EditorLineViewModel line, string rawData)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // get index of first inserted line
+        int index = line.FlattenedLyrics.Line + 1;
+        
+        //
+        string[] rawDataSplit = rawData.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+
+        //
+        _lyrics.CollectionChanged -= Lyrics_DataUpdated;
+        foreach (var d in rawDataSplit)
+        {
+            var data = LRCHandler.From(d);
+            if (data is not LyricData newLine) continue;
+            _lyrics.Insert(index, newLine);
+            index++;
+        }
+        _lyrics.CollectionChanged += Lyrics_DataUpdated;
+        Lyrics_DataUpdated(this, null);
+    }
+    
+    // remove current row from data
+    public void DeleteRow(EditorLineViewModel line)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // get unflattened index of current line
+        int index = line.FlattenedLyrics.Line;
+        
+        // remove row from LyricData collection
+        _lyrics.RemoveAt(index);
+    }
+    
+    // move current row up
+    public void MoveRowUp(EditorLineViewModel line, int delta = 1)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // get unflattened index of current line
+        int oldIndex = line.FlattenedLyrics.Line;
+        int newIndex = oldIndex - delta > 0 ? oldIndex - delta : 0;
+        
+        // move row to new index
+        _lyrics.Move(oldIndex, newIndex);
+    }
+    
+    // move current row down
+    public void MoveRowDown(EditorLineViewModel line, int delta = 1)
+    {
+        // ignore when workspace is not initialized
+        if (_lyrics == null || Lines == null) return;
+        
+        // get unflattened index of current line
+        int oldIndex = line.FlattenedLyrics.Line;
+        int newIndex = oldIndex + delta < Lines.Count - 1 ? oldIndex + delta : Lines.Count - 1;
+        
+        // move row to new index
+        _lyrics.Move(oldIndex, newIndex);
     }
 }
