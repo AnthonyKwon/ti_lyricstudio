@@ -326,7 +326,7 @@ public partial class EditorViewModel : ViewModelBase
         if (_lyrics == null || Lines == null) return;
         
         // create new LyricTime object to insert
-        LyricTime newTime = new(0, 0, 0);
+        LyricTime newTime = LyricTime.From(line.FlattenedLyrics.Time.TotalMillisecond);
 
         // check if current line is not linked line
         if (!line.FlattenedLyrics.Linked)
