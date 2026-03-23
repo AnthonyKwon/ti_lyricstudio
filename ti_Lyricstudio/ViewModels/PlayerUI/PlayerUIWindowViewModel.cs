@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.ObjectModel;
@@ -17,6 +18,9 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
 {
     // audio player to control
     private readonly AudioPlayer _player = new();
+
+    // unified UI timer shared by PlayerPanel and Editor (30 FPS)
+    private readonly DispatcherTimer _uiTimer = new();
 
     // ViewModel for VLC player control
     public PlayerPanelViewModel PlayerDataContext { get; }
@@ -63,6 +67,24 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         {
             if (e.PropertyName == nameof(EditorViewModel.IsEditing))
                 PlayerDataContext.IsEditing = EditorDataContext.IsEditing;
+        };
+
+        // set up the synchronized timer for UI
+        _uiTimer.Interval = TimeSpan.FromTicks(333333);
+        _uiTimer.Tick += (_, _) =>
+        {
+            PlayerDataContext.Tick();
+            EditorDataContext.Tick();
+        };
+        _player.StateChangedEvent += (_, _) =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_player.State == PlayerState.Playing)
+                    _uiTimer.Start();
+                else
+                    _uiTimer.Stop();
+            });
         };
     }
 

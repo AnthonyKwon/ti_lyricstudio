@@ -17,9 +17,6 @@ public partial class PlayerPanelViewModel : ViewModelBase
     [ObservableProperty]
     public int _volume = 50;
 
-    // DispatchTimer to track audio duration of the song
-    private readonly DispatcherTimer _playerTimer = new();
-
     // audio duration of the current song
     [ObservableProperty]
     private long _duration = -1;
@@ -63,10 +60,6 @@ public partial class PlayerPanelViewModel : ViewModelBase
         _player = player;
         Volume = _player.Volume;
 
-        // initialize the player timer
-        _playerTimer.Interval = TimeSpan.FromTicks(333333);
-        _playerTimer.Tick += PlayerTimer_Tick;
-
         // subscribe to player state changes
         _player.StateChangedEvent += StateChanged;
 
@@ -94,18 +87,7 @@ public partial class PlayerPanelViewModel : ViewModelBase
         {
             switch (_player.State)
             {
-                case PlayerState.Playing:
-                    // start the UI update thread
-                    _playerTimer.Start();
-                    break;
-                case PlayerState.Paused:
-                    // stop the UI update thread
-                    _playerTimer.Stop();
-                    break;
                 case PlayerState.Stopped:
-                    // stop the UI update thread
-                    _playerTimer.Stop();
-
                     // set duration on first transition from Nothing (after Open)
                     if (oldState == PlayerState.Nothing)
                         Duration = _player.Duration;
@@ -114,9 +96,6 @@ public partial class PlayerPanelViewModel : ViewModelBase
                     Time = 0;
                     break;
                 case PlayerState.Nothing:
-                    // stop the UI update thread
-                    _playerTimer.Stop();
-
                     // reset the audio duration and time
                     Duration = -1;
                     Time = 0;
@@ -128,8 +107,8 @@ public partial class PlayerPanelViewModel : ViewModelBase
         });
     }
 
-    // audio duration tracker DispatchTimer thread
-    private void PlayerTimer_Tick(object? sender, EventArgs e)
+    // called on each UI timer tick to update playback time
+    public void Tick()
     {
         Time = _player.Time;
     }

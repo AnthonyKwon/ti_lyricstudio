@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
@@ -29,9 +28,6 @@ public partial class EditorViewModel : ViewModelBase
     [ObservableProperty]
     private PlayerState _playerState = PlayerState.Nothing;
 
-    // DispatchTimer to track lyrics syncing
-    private readonly DispatcherTimer _syncTimer = new();
-
     // whether a line is currently in edit mode
     [ObservableProperty]
     private bool _isEditing;
@@ -55,10 +51,6 @@ public partial class EditorViewModel : ViewModelBase
         _player = player;
         _player.StateChangedEvent += Player_StateChanged;
 
-        // initialize lyrics sync timer
-        _syncTimer.Interval = TimeSpan.FromTicks(333333);
-        _syncTimer.Tick += SyncTimer_Tick;
-            
         // register line selection changed event
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }
@@ -137,12 +129,8 @@ public partial class EditorViewModel : ViewModelBase
                 foreach (var line in Lines)
                     line.Active = false;
 
-                // start the Play mode lyric-tracking thread
-                _syncTimer.Start();
                 break;
             case PlayerState.Paused:
-                // stop the Play mode lyric-tracking thread
-                _syncTimer.Stop();
                 break;
             default:
                 // mark all line as active
@@ -153,8 +141,6 @@ public partial class EditorViewModel : ViewModelBase
                 ActiveLineIndex = -1;
                 _oldIndex = -1;
 
-                // stop the Play mode lyric-tracking thread
-                _syncTimer.Stop();
                 break;
         }
     }
@@ -167,6 +153,7 @@ public partial class EditorViewModel : ViewModelBase
 
         // cache the old selections by timestamp object
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
+        Console.WriteLine($"Saved selections: {oldSelections.Count}"); //debug
             
         // dispose all previous lines
         if (Lines != null)
@@ -183,11 +170,15 @@ public partial class EditorViewModel : ViewModelBase
         SelectedLines.CollectionChanged -= Editor_SelectionChanged;
         SelectedLines.Clear();
         foreach (var line in Lines.Where(l => oldSelections.Contains(l.FlattenedLyrics.Time)))
+        {
             line.LineState = EditorLineState.Selected;
+            SelectedLines.Add(line);
+        }
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }
 
-    private void SyncTimer_Tick(object? sender, EventArgs e)
+    // called on each UI timer tick to update lyric sync
+    public void Tick()
     {
         // ignore when workspace is not loaded
         if (_lyrics == null || Lines == null) return;
