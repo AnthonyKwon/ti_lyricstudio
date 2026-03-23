@@ -87,7 +87,7 @@ public partial class Editor : UserControl
         double oldPos = height * idx;
 
         // check if active line is out of view
-        if (oldPos >= EditorScroll.Offset.Y && oldPos + height <= EditorScroll.Offset.Y + _actualViewHeight) return;
+        if (oldPos >= EditorScroll.Offset.Y && oldPos + (height * 2) <= EditorScroll.Offset.Y + _actualViewHeight) return;
         
         // move scroll to new position
         double newPos = idx < 0 ? 0 : (idx * height) - (_actualViewHeight / 4);
