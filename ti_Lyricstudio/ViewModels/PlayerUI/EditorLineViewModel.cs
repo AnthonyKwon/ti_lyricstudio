@@ -25,7 +25,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     };
     
     // height of the line
-    public static double LineHeight { get; set; } = 55d;
+    public static double LineHeight { get; set; } = 51d;
 
     // state of the current line
     [ObservableProperty]
