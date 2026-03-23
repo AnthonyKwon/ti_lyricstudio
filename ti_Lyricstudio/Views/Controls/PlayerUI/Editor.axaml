@@ -16,6 +16,13 @@
 		<!-- Definition of resource converters -->
 		<conv:LyricTimeConverter x:Key="LyricTimeConverter"/>
 	</UserControl.Resources>
+	
+	<UserControl.Styles>
+		<Style Selector="ScrollViewer /template/ ScrollBar /template/ Thumb">
+			<Setter Property="Opacity" Value="0.5"/>
+			<Setter Property="Background" Value="{DynamicResource SystemBaseHighColor}"/>
+		</Style>
+	</UserControl.Styles>
 
 	<ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" SizeChanged="Editor_SizeChanged">
 		<ScrollViewer.Transitions>
