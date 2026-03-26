@@ -9,57 +9,50 @@ namespace ti_Lyricstudio.Models;
 public static partial class LRCHandler
 {
     // regex to find LRC-formatted header
-    [GeneratedRegex("^\\[[a-z]+:.+\\]$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^\[(?<id>[a-z#]+):(?<value>.+)\]$", RegexOptions.Compiled)]
     private static partial Regex Header();
 
-    // regex to find header of LRC-formatted content
-    [GeneratedRegex("^(?:\\[\\d+:[0-5]\\d\\.\\d{2}\\])+", RegexOptions.Compiled)]
-    private static partial Regex LRCContentHeader();
-
-    // regex to find full LRC-formatted content
-    [GeneratedRegex("^(?:\\[\\d+:[0-5]\\d\\.\\d{2}\\])+.*$", RegexOptions.Compiled)]
-    private static partial Regex LRCContentFull();
+    // regex to find LRC-formatted lyric line
+    [GeneratedRegex(@"^\s*(?:\[(?<time>(?:\d+:)?\d+(?:\.\d+)?)\])+(?<text>.*)$", RegexOptions.Compiled)]
+    private static partial Regex Content();
 
     /// <summary>
-    /// Convert LRC-formatted <see cref="String"/> to <see cref="LyricData"/>.
+    /// Convert LRC-formatted <see cref="String"/> to <see cref="LyricHeader"/> or <see cref="LyricData"/>.
     /// </summary>
     /// <param name="line">A single line of LRC format string.</param>
-    /// <returns>A <see cref="LyricData"/> contains converted lyric data.<br/>
-    /// <see cref="String"/> with <paramref name="line"/> will be returned when conversion failed.</returns>
-    public static object From(string line)
+    /// <param name="ignoreHeader">Header will be returned as plain <see cref="LyricData"/> when true.</param>
+    /// <returns><see cref="LyricHeader"/> when line contained header.
+    /// <br/><see cref="LyricData"/> when line contained lyric.<br/>
+    /// <see cref="LyricData"/> with empty <see cref="LyricData.Time"/> when conversion failed.</returns>
+    public static object From(string line, bool ignoreHeader=false)
     {
-        // match for empty line or line only with whitespace
-        // it will be ignored while parsing
-        if (line.Trim().Length == 0) return line;
+        // check if current line is empty line or whitespace-only
+        if (!Header().IsMatch(line) && !Content().IsMatch(line)) return new LyricData { Text = line };
+        
+        // ignore header when requested
+        if (ignoreHeader && Header().IsMatch(line)) return new LyricData { Text = line };
 
-        // match for LRC-specific header
+        // return text-only line when it's not valid LRC line
+        MatchCollection matches = Content().Matches(line);
+        if (matches.Count == 0) return new LyricData { Text = line };
+
         // TODO: implement proper LRC header handler
-        if (Header().IsMatch(line)) return line;
-
+        
         // lyrics data object to return
         LyricData lyric = new();
-
-        // find first matching time from lyrics line
-        MatchCollection timeMatch = LRCContentHeader().Matches(line);
-
-        // not an LRC-formatted content; parse as LyricData with empty time
-        if (timeMatch.Count == 0) return new LyricData { Text = line };
                 
-        // loop over every LRC time header
-        foreach (Match match in timeMatch)
+        // iterate over every matches
+        foreach (Match match in matches)
         {
-            foreach (string rawHeader in match.Value.Split("]["))
-            {
-                // extract time from the header
-                string rawTime = rawHeader.Replace("[", string.Empty);
-                rawTime = rawTime.Replace("]", string.Empty);
+            // skip if current line is not matched
+            if (!match.Success) continue;
 
-                // Add new time from raw time data
-                lyric.Time.Add(LyricTime.From(rawTime));
-            }
-
-            // set remaining lyrics string as text
-            lyric.Text = line.Replace(match.Value, string.Empty);
+            // add timestamp from matches
+            foreach (Capture capture in match.Groups["time"].Captures)
+                lyric.Time.Add(LyricTime.From(capture.Value));
+            
+            // set text from matches
+            lyric.Text = match.Groups["text"].Value;
         }
 
         // return lyrics data

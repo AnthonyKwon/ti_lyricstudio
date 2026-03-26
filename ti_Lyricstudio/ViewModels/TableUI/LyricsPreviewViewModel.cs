@@ -56,7 +56,7 @@ namespace ti_Lyricstudio.ViewModels
                     {
                         // ignore current time marker if it's empty or not set
                         if (_lyrics[i].Time == null) continue;
-                        if (_lyrics[i].Time[j].IsEmpty) continue;
+                        if (_lyrics[i].Time[j].Empty) continue;
 
                         _current = i;
                         _next1 = j + 1 < _lyrics[i].Time.Count ? i :

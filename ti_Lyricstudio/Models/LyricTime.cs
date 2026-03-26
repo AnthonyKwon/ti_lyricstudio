@@ -8,7 +8,7 @@ namespace ti_Lyricstudio.Models;
 /// </summary>
 /// <param name="minute">Minutes of the time.</param>
 /// <param name="second">Seconds of the time.</param>
-/// <param name="millisecond">LRC-formatted milliseconds of the time.</param>
+/// <param name="millisecond">Milliseconds of the time.</param>
 public partial class LyricTime(int minute, int second, int millisecond)
 {
     /// <summary>
@@ -19,7 +19,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
         set
         {
             _minute = value;
-            if (IsEmpty) IsEmpty = false;
+            if (Empty) Empty = false;
         }
     }
 
@@ -34,7 +34,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
         set
         {
             _second = value;
-            if (IsEmpty) IsEmpty = false;
+            if (Empty) Empty = false;
         }
     }
     private int _second = second;
@@ -48,7 +48,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
         set
         {
             _millisecond = value;
-            if (IsEmpty) IsEmpty = false;
+            if (Empty) Empty = false;
         }
     }
     private int _millisecond = millisecond;
@@ -80,11 +80,11 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <summary>
     /// Gets empty <see cref="LyricTime"/> object.
     /// </summary>
-    public static LyricTime Empty
+    public static LyricTime EmptyTime
     {
         get
         {
-            LyricTime newTime = new(0, 0, 0) { IsEmpty = true };
+            LyricTime newTime = new(0, 0, 0) { Empty = true };
             return newTime;
         }
     }
@@ -92,23 +92,11 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <summary>
     /// Checks if <see cref="LyricTime"/> object is empty.
     /// </summary>
-    public bool IsEmpty { get; private set; }
+    public bool Empty { get; private set; }
 
-    // regex to check if full time string format is correct
-    [GeneratedRegex("^\\d+\\:[0-5]\\d\\.\\d{1,2}$")]
-    private static partial Regex TimeRegexFull();
-
-    // regex to check if minutes and seconds only time string format is correct
-    [GeneratedRegex("^\\d+\\:[0-5]\\d$")]
-    private static partial Regex TimeRegexMinAndSec();
-
-    // regex to check if seconds and milliseconds LRC-formatted time string format is correct
-    [GeneratedRegex("^\\d+\\.\\d{1,2}$")]
-    private static partial Regex TimeRegexSecAndMsec();
-
-    // regex to check if milliseconds only LRC-formatted time string format is correct
-    [GeneratedRegex("^\\d+$")]
-    private static partial Regex TimeRegexMsecOnly();
+    // regex to check if LRC-formatted timestamp string format is correct
+    [GeneratedRegex(@"^((?<min>\d+):)?(?<sec>\d+)(\.(?<cs>\d+))?$", RegexOptions.Compiled)]
+    private static partial Regex TimeRegex();
 
     /// <summary>
     /// Compare time of the two <see cref="LyricTime"/> object.<br/>
@@ -120,15 +108,15 @@ public partial class LyricTime(int minute, int second, int millisecond)
     public static Comparator Compare(LyricTime left, LyricTime right)
     {
         // convert both side as integer
-        int leftAsInteger = left.Minute * 60000 + left.Second * 1000 + left.Millisecond;
-        int rightAsInteger = right.Minute * 60000 + right.Second * 1000 + right.Millisecond;
+        long lTotal = left.Minute * 60000 + left.Second * 1000 + left.Millisecond;
+        long rTotal = right.Minute * 60000 + right.Second * 1000 + right.Millisecond;
 
         // always treat empty LyricTime as smallest
-        if ((leftAsInteger > rightAsInteger) || (left.IsEmpty == false && right.IsEmpty))
+        if ((lTotal > rTotal) || (!left.Empty && right.Empty))
         {
             return Comparator.LeftIsBigger;
         }
-        else if (leftAsInteger < rightAsInteger || (left.IsEmpty && right.IsEmpty == false))
+        else if (lTotal < rTotal || (left.Empty && !right.Empty))
         {
             return Comparator.RightIsBigger;
         }
@@ -147,7 +135,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
     {
         if (time < 0) throw new InvalidCastException("Time value should not be negative.");
             
-        int minute = (int)(time / 60000);
+        int minute = (int)time / 60000;
         int second = (int)(time / 1000 % 60);
         int millisecond = (int)(time % 1000);
 
@@ -160,52 +148,30 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <returns>Current time position as <see cref="LyricTime"/> object</returns>
     public static LyricTime From(string time)
     {
-        int minute, second, msecond;
-
-        // check which regex is matched
-        if (TimeRegexFull().IsMatch(time))
+        int minute, second, millisecond;
+        
+        // check if timestamp if matched
+        if (TimeRegex().IsMatch(time))
         {
-            // convert time string to integer
-            int minRaw = int.Parse(time.Split(':')[0]);
-            int secRaw = int.Parse(time.Split(':')[1].Split('.')[0]);
-            int msecRaw = int.Parse(time.Split('.')[1]);
-
-            // calculate corrected time just for a foolproof
-            minute = minRaw + secRaw / 60 + msecRaw / 100;
-            second = secRaw % 60 + msecRaw / 100;
-            msecond = msecRaw % 100;
-        }
-        else if (TimeRegexMinAndSec().IsMatch(time))
-        {
-            // convert time string to integer
-            int minRaw = int.Parse(time.Split(':')[0]);
-            int secRaw = int.Parse(time.Split(':')[1]);
-
-            // calculate corrected time just for a foolproof
-            minute = minRaw + secRaw / 60;
-            second = secRaw % 60;
-            msecond = 0;
-        }
-        else if (TimeRegexSecAndMsec().IsMatch(time))
-        {
-            // convert time string to integer
-            int secRaw = int.Parse(time.Split('.')[0]);
-            int msecRaw = int.Parse(time.Split('.')[1]);
-
-            // calculate corrected time just for a foolproof
-            minute = secRaw / 60 + msecRaw / 100;
-            second = secRaw % 60 + msecRaw / 100;
-            msecond = msecRaw % 100;
-        }
-        else if (TimeRegexMsecOnly().IsMatch(time))
-        {
-            // convert time string to integer
-            int msecRaw = int.Parse(time);
-
-            // calculate corrected time just for a foolproof
-            minute = msecRaw / 6000;
-            second = msecRaw / 100 % 60;
-            msecond = msecRaw % 100;
+            // parse each section of timestamp as string
+            string rawMinString = TimeRegex().Match(time).Groups["min"].Value;
+            string rawSecString = TimeRegex().Match(time).Groups["sec"].Value;
+            string rawCsString = TimeRegex().Match(time).Groups["cs"].Value;
+            
+            // convert string value as number
+            var rawMin = long.Parse(rawMinString);
+            var rawSec = long.Parse(rawSecString);
+            int rawMsDigit = rawCsString.Length < 3 ? rawCsString.Length : 3;
+            var rawMs = long.Parse(rawCsString) * (long)Math.Pow(10, 3 - rawMsDigit);
+            
+            // merge every parsed raw number into centisecond-based total timestamp
+            // sub-10ms accuracy is purged intentionally in this stage
+            long totalTimestamp = (rawMin * 6000) + (rawSec) * 100 + (rawMs / 10);
+            
+            // calculate corrected timestamp for foolproof
+            minute = (int)(totalTimestamp / 6000 % 4);
+            second = (int)(totalTimestamp / 100 % 60);
+            millisecond = (int)(totalTimestamp % 100 * 10);
         }
         else
         {
@@ -213,7 +179,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
         }
 
         // return converted LyricTime object
-        return new LyricTime(minute, second, msecond * 10);
+        return new LyricTime(minute, second, millisecond);
     }
 
     /// <summary>
@@ -223,10 +189,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <returns>Return true if valid, false if not.</returns>
     public static bool Verify(string time)
     {
-        if (TimeRegexFull().IsMatch(time)) return true;
-        else if (TimeRegexMinAndSec().IsMatch(time)) return true;
-        else if (TimeRegexSecAndMsec().IsMatch(time)) return true;
-        else if (TimeRegexMsecOnly().IsMatch(time)) return true;
+        if (TimeRegex().IsMatch(time)) return true;
         else return false;
     }
 
@@ -237,7 +200,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
     public override string ToString()
     {
         // return empty string if time has nothing
-        if (IsEmpty) return string.Empty;
+        if (Empty) return string.Empty;
         // return time position interpreted by LRC-time format
         return $"{_minute:00}:{_second:00}.{_millisecond / 10:00}";
     }

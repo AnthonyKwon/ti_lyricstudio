@@ -14,7 +14,7 @@ public class LyricData : ObservableObject
     private string _text = string.Empty;  // text of the current lyric
 
     /// <summary>
-    /// Text of the lyric. (as string)
+    /// Text of the lyric. (as <see cref="string"/>)
     /// </summary>
     public string Text
     {
@@ -23,7 +23,7 @@ public class LyricData : ObservableObject
     }
 
     /// <summary>
-    /// Time of the lyric. (as list of the LyricTime object)
+    /// Time of the lyric. (as <see cref="ObservableCollection{T}"/> of <see cref="LyricTime"/>)
     /// </summary>
     public ObservableCollection<LyricTime> Time
     {
@@ -52,7 +52,7 @@ public class LyricData : ObservableObject
             foreach (LyricTime t in _time)
             {
                 // ignore the empty timestamp
-                if (t.IsEmpty) continue;
+                if (t.Empty) continue;
 
                 // append all existing timestamp to string
                 sb.Append($"[{t}]");
