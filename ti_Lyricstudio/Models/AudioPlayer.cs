@@ -7,7 +7,7 @@ using ti_Lyricstudio.States;
 
 namespace ti_Lyricstudio.Models;
 
-public class AudioPlayer : IAudioPlayer
+public class AudioPlayer
 {
     public static uint VLCCachingSize { get; set; } = 1000;
 #if OS_WINDOWS

@@ -153,7 +153,6 @@ public partial class EditorViewModel : ViewModelBase
 
         // cache the old selections by timestamp object
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
-        Console.WriteLine($"Saved selections: {oldSelections.Count}"); //debug
             
         // dispose all previous lines
         if (Lines != null)
@@ -185,9 +184,10 @@ public partial class EditorViewModel : ViewModelBase
             
         // find the current line
         int newIndex = -1;
+        int lookAheadTime = 16;  // look ahead time (in milliseconds)
         for (int i = 0; i < Lines.Count; i++)
         {
-            if (Lines[i].FlattenedLyrics.Time.TotalMillisecond <= _player.Time)
+            if (Lines[i].FlattenedLyrics.Time.TotalMillisecond <= _player.Time + lookAheadTime)
                 newIndex = i;
             else break;
         }
@@ -200,6 +200,7 @@ public partial class EditorViewModel : ViewModelBase
             
         // mark current line as active
         if (newIndex >= 0) Lines[newIndex].Active = true;
+        if (newIndex >= 0) Console.WriteLine($"{_player.Time} => {Lines[newIndex].FlattenedLyrics}"); //debug
 
         // set new active line based on current index
         ActiveLineIndex = newIndex;
@@ -293,8 +294,15 @@ public partial class EditorViewModel : ViewModelBase
         // ignore when workspace is not initialized
         if (_lyrics == null || Lines == null) return;
         
+        // delay to apply on timestamp
+        const int internalDelay = -150;
+        long configuredDelay = 0;  //TODO: get delay from Settings
+        // get delay-applied timestamp
+        long timestampWithDelay = _player.Time + internalDelay + configuredDelay > 0 ?
+            _player.Time + internalDelay + configuredDelay : 0;
+        
         // create new timestamp object
-        LyricTime newTime = LyricTime.From(_player.Time);
+        LyricTime newTime = LyricTime.From(timestampWithDelay);
 
         // get index of previous timestamp
         int index = line.FlattenedLyrics.Line;
