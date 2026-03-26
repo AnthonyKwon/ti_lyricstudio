@@ -107,7 +107,7 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
             emptyData.Text = "Start typing your lyrics here!";
 
             // bind empty data to new list
-            _file.Lines = new();
+            if (Opened) _file.Close(); 
             _file.Lines.Add(emptyData);
         }
             
@@ -159,14 +159,8 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         Modified = false;
     }
 
-    /// <summary>
-    /// Checks if lyrics file is opened.
-    /// </summary>
-    /// <returns>Results of the check</returns>
-    public bool FileOpened() => Opened;
-    /// <summary>
-    /// Checks if lyrics file is opened and modified.
-    /// </summary>
-    /// <returns>Results of the check</returns>
-    public bool FileModified() => Opened && Modified;
+    public void SaveFile()
+    {
+        if (!_opened) return;
+    }
 }

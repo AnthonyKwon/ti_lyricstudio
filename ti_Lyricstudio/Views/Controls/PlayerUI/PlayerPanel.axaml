@@ -94,11 +94,51 @@
 				<controls:PlayerButton x:Name="FastForwardBtn"
 					Icon="{StaticResource FastForwardIcon}"
 					Command="{Binding FastForwardCommand}"/>
+				<controls:PlayerButton x:Name="SetTimeButton"
+				    Icon="{StaticResource SetTimeIcon}"
+				    Command="{Binding SetTimeCommand}"/>
 			</StackPanel>
 		</Grid>
-		<Grid Grid.Row="4" ColumnDefinitions="30,*" ColumnSpacing="10" Margin="50,0">
-			<controls:PlayerButton Grid.Column="0" x:Name="MuteButton"/>
-			<StackPanel Grid.Column="1">
+		<Grid Grid.Row="4" ColumnDefinitions="22,*" ColumnSpacing="10" Margin="50,0">
+			<Panel Grid.Column="0" Width="22">
+				<controls:PlayerButton x:Name="PlayerMutedButton"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding Muted}"
+				                       Icon="{StaticResource VolumeMutedIcon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+				<controls:PlayerButton x:Name="PlayerStep0Button"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding IsVolumeStep0}"
+				                       Icon="{StaticResource VolumeStep0Icon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+				<controls:PlayerButton x:Name="PlayerStep1Button"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding IsVolumeStep1}"
+				                       Icon="{StaticResource VolumeStep1Icon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+				<controls:PlayerButton x:Name="PlayerStep2Button"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding IsVolumeStep2}"
+				                       Icon="{StaticResource VolumeStep2Icon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+				<controls:PlayerButton x:Name="PlayerStep3Button"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding IsVolumeStep3}"
+				                       Icon="{StaticResource VolumeStep3Icon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+				<controls:PlayerButton x:Name="PlayerStep4Button"
+				                       Width="22" Height="16"
+				                       HorizontalContentAlignment="Left"
+				                       IsVisible="{Binding IsVolumeStep4}"
+				                       Icon="{StaticResource VolumeStep4Icon}" Stretch="Uniform"
+				                       Command="{Binding ToggleMuteCommand}"/>
+			</Panel>
+			<StackPanel Grid.Column="1" VerticalAlignment="Center">
 				<controls:PlayerSlider x:Name="VolumeSlider"
 				                       Value="{Binding Volume}"
 				                       Maximum="100"/>

@@ -40,9 +40,9 @@ public partial class PlayerUIWindow : Window
         PlayerUIWindowViewModel viewModel = DataContext as PlayerUIWindowViewModel ?? throw new MemberAccessException("Failed to load view model.");
 
         // ask user to continue if file was opened and modified
-        if (viewModel.FileOpened())
+        if (viewModel.Opened)
         {
-            if (viewModel.FileModified())
+            if (viewModel is { Opened: true, Modified: true })
             {
                 // ask user to continue
                 IMsBox<ButtonResult> box = MessageBoxManager.GetMessageBoxStandard("File modified",

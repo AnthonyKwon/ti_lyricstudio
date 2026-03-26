@@ -13,9 +13,11 @@ public partial class PlayerPanelViewModel : ViewModelBase
     // audio player to control
     private readonly AudioPlayer _player;
     
-    // volume of the audio player
+    // volume and mute state of the audio player
     [ObservableProperty]
-    public int _volume = 50;
+    private int _volume;
+    [ObservableProperty]
+    private bool _muted;
 
     // audio duration of the current song
     [ObservableProperty]
@@ -29,7 +31,7 @@ public partial class PlayerPanelViewModel : ViewModelBase
 
     // current state of the audio player
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RewindCommand), [nameof(StopCommand), nameof(PlayOrPauseCommand), nameof(FastForwardCommand)])]
+    [NotifyCanExecuteChangedFor(nameof(RewindCommand), nameof(StopCommand), nameof(PlayOrPauseCommand), nameof(FastForwardCommand), nameof(SetTimeCommand), nameof(ToggleMuteCommand))]
     private PlayerState _state;
 
     // whether the editor is currently in edit mode (disables play button)
@@ -51,8 +53,20 @@ public partial class PlayerPanelViewModel : ViewModelBase
 
     // properties to check player states
     public bool IsReady => State != PlayerState.Nothing;
+    private bool IsPlayable => IsReady && !IsEditing;
     public bool IsPlaying => State == PlayerState.Playing;
     public bool IsNotStopped => State is PlayerState.Playing or PlayerState.Paused;
+    
+    [ObservableProperty]
+    private bool _isVolumeStep0;
+    [ObservableProperty]
+    private bool _isVolumeStep1;
+    [ObservableProperty]
+    private bool _isVolumeStep2;
+    [ObservableProperty]
+    private bool _isVolumeStep3;
+    [ObservableProperty]
+    private bool _isVolumeStep4;
 
     public PlayerPanelViewModel(AudioPlayer player)
     {
@@ -77,7 +91,34 @@ public partial class PlayerPanelViewModel : ViewModelBase
 
     partial void OnVolumeChanged(int value)
     {
+        // synchronise volume with player
         _player.Volume = value;
+
+        // set all volume-related properties to false
+        Muted = false;
+        IsVolumeStep0 = false;
+        IsVolumeStep1 = false;
+        IsVolumeStep2 = false;
+        IsVolumeStep3 = false;
+        IsVolumeStep4 = false;
+        
+        // set property of matching step to true
+        if (value == 0)
+            IsVolumeStep0 = true;
+        else if (value is > 0 and <= 25)
+            IsVolumeStep1 = true;
+        else if (value is > 25 and <= 50)
+            IsVolumeStep2 = true;
+        else if (value is > 50 and <= 75)
+            IsVolumeStep3 = true;
+        else
+            IsVolumeStep4 = true;
+    }
+
+    partial void OnMutedChanged(bool value)
+    {
+        // synchronise state with player
+        _player.Mute = value;
     }
 
     // event handler for player state change
@@ -124,14 +165,8 @@ public partial class PlayerPanelViewModel : ViewModelBase
         _player.Time = time;
     }
 
-    // return true if player is ready (used for CanExecute)
-    public bool IsPlayerReady() => State != PlayerState.Nothing && !IsEditing;
-
-    // return true if player is playing or paused (used for CanExecute)
-    public bool IsPlayerPlaying() => State is PlayerState.Playing or PlayerState.Paused;
-
     // play or pause the player
-    [RelayCommand(CanExecute = nameof(IsPlayerReady))]
+    [RelayCommand(CanExecute = nameof(IsPlayable))]
     private void PlayOrPause()
     {
         if (State == PlayerState.Playing)
@@ -141,23 +176,35 @@ public partial class PlayerPanelViewModel : ViewModelBase
     }
 
     // stop the player
-    [RelayCommand(CanExecute = nameof(IsPlayerPlaying))]
+    [RelayCommand(CanExecute = nameof(IsNotStopped))]
     private void Stop()
     {
         _player.Stop();
     }
 
     // rewind the player by 10 seconds
-    [RelayCommand(CanExecute = nameof(IsPlayerPlaying))]
+    [RelayCommand(CanExecute = nameof(IsNotStopped))]
     private void Rewind()
     {
         _player.Rewind();
     }
 
     // fast-forward the player by 10 seconds
-    [RelayCommand(CanExecute = nameof(IsPlayerPlaying))]
+    [RelayCommand(CanExecute = nameof(IsNotStopped))]
     private void FastForward()
     {
         _player.FastForward();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsNotStopped))]
+    private void SetTime()
+    {
+        Console.WriteLine("hello world!");
+    }
+
+    [RelayCommand(CanExecute = nameof(IsReady))]
+    private void ToggleMute()
+    {
+        Muted = !Muted;
     }
 }

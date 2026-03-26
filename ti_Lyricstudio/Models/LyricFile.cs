@@ -16,6 +16,11 @@ public class LyricFile : ObservableObject
     /// Path to the current <see cref="LyricFile"/>.
     /// </summary>
     public string Path { get; private set; }
+    
+    /// <summary>
+    /// Boolean to check if file opened.
+    /// </summary>
+    public bool Opened { get; private set; }
 
     /// <summary>
     /// Headers of the current <see cref="LyricFile"/>.
@@ -116,6 +121,9 @@ public class LyricFile : ObservableObject
 
         // close the file
         fileStream.Close();
+        
+        // set Opened state to true
+        Opened = true;
     }
 
     /// <summary>
@@ -163,5 +171,16 @@ public class LyricFile : ObservableObject
 
         // close the file
         writer.Close();
+    }
+
+    /// <summary>
+    /// Close the file and clear the workspace.
+    /// </summary>
+    public void Close()
+    {
+        Path = "";
+        Headers.Clear();
+        Lines.Clear();
+        Opened = false;
     }
 }

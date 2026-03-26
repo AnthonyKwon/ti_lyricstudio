@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="128"
+   height="128"
+   viewBox="0 0 33.866666 33.866667"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="SetTimeIcon.svg"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.8237182"
+     inkscape:cx="11.240772"
+     inkscape:cy="69.089622"
+     inkscape:window-width="1470"
+     inkscape:window-height="891"
+     inkscape:window-x="0"
+     inkscape:window-y="38"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg1" />
+  <defs
+     id="defs1" />
+  <path
+     id="path1"
+     style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.416983;stroke-dasharray:none"
+     inkscape:label="clock"
+     d="M 12.071098 0 C 11.107026 0 10.324434 0.75886198 10.324434 1.6934367 L 10.324434 4.124296 C 4.7580454 6.568236 0.88004964 12.001412 0.88004964 18.305859 C 0.88004964 26.893854 8.0737273 33.866667 16.933333 33.866667 C 25.79294 33.866667 32.9861 26.893854 32.9861 18.305859 C 32.9861 12.00138 29.108622 6.5682165 23.542232 4.124296 L 23.542232 1.6934367 C 23.542232 0.75886198 22.759231 -1.566648e-16 21.795052 0 L 12.071098 0 z M 22.444108 11.790495 L 25.4 14.651819 L 15.543754 24.192322 L 15.053861 23.713281 L 15.035775 23.730851 L 12.079883 20.870044 L 8.4666666 17.372066 L 11.422559 14.510742 L 15.530318 18.483626 L 22.444108 11.790495 z " />
+</svg>

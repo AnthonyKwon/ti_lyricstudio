@@ -70,7 +70,22 @@ public class AudioPlayer
     // current state of the audio player
     public PlayerState State { get; private set; } = PlayerState.Nothing;
 
-    // volume of the audio player
+    /// <summary>
+    /// Gets or sets the Mute state of the audio player.
+    /// </summary>
+    public bool Mute
+    {
+        get => _player?.Mute ?? false;
+        set
+        {
+            if (_player == null) return;
+            _player.Mute = value;
+        }
+    }
+    
+    /// <summary>
+    /// Gets or Sets the Volume of the audio player.
+    /// </summary>
     public int Volume
     {
         get => _player?.Volume ?? 0;
