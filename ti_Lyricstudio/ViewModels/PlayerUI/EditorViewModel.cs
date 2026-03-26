@@ -200,7 +200,6 @@ public partial class EditorViewModel : ViewModelBase
             
         // mark current line as active
         if (newIndex >= 0) Lines[newIndex].Active = true;
-        if (newIndex >= 0) Console.WriteLine($"{_player.Time} => {Lines[newIndex].FlattenedLyrics}"); //debug
 
         // set new active line based on current index
         ActiveLineIndex = newIndex;
@@ -236,9 +235,12 @@ public partial class EditorViewModel : ViewModelBase
 
         IsEditing = false;
 
+        // resume playback and sync lyrics once
         if (_wasPlayingBeforeEdit)
         {
             _player.Play();
+            ActiveLineIndex -= 1;
+            _oldIndex -= 1;
             _wasPlayingBeforeEdit = false;
         }
     }
