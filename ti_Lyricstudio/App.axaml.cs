@@ -24,11 +24,11 @@ namespace ti_Lyricstudio
                 // More info: https://docs.avaloniaui.net/docs/guides/development-guides/data-validation#manage-validationplugins
                 DisableAvaloniaDataAnnotationValidation();
 
-                PlatformServiceProvider serviceProvider = new(desktop);
+                AudioPlayer player = new();
 
-                desktop.MainWindow = new TableUIWindow
+                desktop.MainWindow = new PlayerUIWindow
                 {
-                    DataContext = new TableUIWindowViewModel(serviceProvider),
+                    DataContext = new PlayerUIWindowViewModel(player),
                 };
             }
 
