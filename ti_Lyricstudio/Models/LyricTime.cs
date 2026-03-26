@@ -169,7 +169,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
             long totalTimestamp = (rawMin * 6000) + (rawSec) * 100 + (rawMs / 10);
             
             // calculate corrected timestamp for foolproof
-            minute = (int)(totalTimestamp / 6000 % 4);
+            minute = totalTimestamp / 6000 < Math.Pow(10, 4) ? (int)(totalTimestamp / 6000 % Math.Pow(10, 4)) : 9999;
             second = (int)(totalTimestamp / 100 % 60);
             millisecond = (int)(totalTimestamp % 100 * 10);
         }

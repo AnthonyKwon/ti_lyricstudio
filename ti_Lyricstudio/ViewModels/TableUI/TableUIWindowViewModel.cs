@@ -25,16 +25,13 @@ namespace ti_Lyricstudio.ViewModels
         private readonly PlatformServiceProvider _serviceProvider;
 
         // currently working file
-        private LyricsFile? file;
+        private LyricFile file = new();
 
         // maximum size of the time column
         private int timeColumnMaxSize = 0;
 
         // audio player to control
         private readonly AudioPlayer _player = new AudioPlayer();
-
-        // lyrics data used by application
-        private readonly ObservableCollection<LyricData> _lyrics = [];
 
         // Lyrics TreeDataGrid source to attach at EditorView
         private FlatTreeDataGridSource<LyricData>? _lyricsGridSource;
@@ -75,7 +72,7 @@ namespace ti_Lyricstudio.ViewModels
             _serviceProvider = new PlatformServiceProvider(new ClassicDesktopStyleApplicationLifetime());
 
             PlayerDataContext = new(_player);
-            PreviewDataContext = new(_lyrics, _player);
+            PreviewDataContext = new(file, _player);
         }
 
         public TableUIWindowViewModel(PlatformServiceProvider serviceProvider)
@@ -84,14 +81,14 @@ namespace ti_Lyricstudio.ViewModels
 
             playerUIDataContext = new(_player);
             PlayerDataContext = new(_player);
-            PreviewDataContext = new(_lyrics, _player);
+            PreviewDataContext = new(file, _player);
         }
 
         // initialize lyrics source from data
         public void InitializeSource()
         {
             // initialize TreeDataGrid source
-            _lyricsGridSource = new(_lyrics);
+            _lyricsGridSource = new(file?.Lines);
 
             for (int i = 0; i < timeColumnMaxSize; i++)
             {
@@ -114,15 +111,15 @@ namespace ti_Lyricstudio.ViewModels
                     lyric.Text = value;
 
                     // add new additional row if user already added data to the existing one
-                    if (_lyrics.IndexOf(lyric) == _lyrics.Count - 1)
-                        _lyrics.Add(new LyricData() { Time = [] });
+                    if (file.Lines.IndexOf(lyric) == file.Lines.Count - 1)
+                        file.Lines.Add(new LyricData() { Time = [] });
                 }, GridLength.Star);
 
             // insert the created column to source
             _lyricsGridSource.Columns.Add(textCol);
 
             // append empty data at the end of the list
-            _lyrics.Add(new LyricData() { Time = [] });
+            file.Lines.Add(new LyricData() { Time = [] });
         }
 
         // event handler when lyrics data is changed
@@ -142,11 +139,7 @@ namespace ti_Lyricstudio.ViewModels
             if (File.Exists(lrcPath))
             {
                 // load the file
-                _lyrics.Clear();
-                foreach (LyricData line in file.Open())
-                {
-                    _lyrics.Add(line);
-                }
+                file.Open();
             } else
             {
                 // create empty data for new lyrics file
@@ -156,15 +149,15 @@ namespace ti_Lyricstudio.ViewModels
                 emptyData.Text = "Start typing your lyrics here!";
 
                 // bind empty data to new list
-                _lyrics.Clear();
-                _lyrics.Add(emptyData);
+                file.Lines.Clear();
+                file.Lines.Add(emptyData);
             }
 
             // get max size of the time column
-            timeColumnMaxSize = _lyrics.Max(l => l.Time.Count);
+            timeColumnMaxSize = file.Lines.Max(l => l.Time.Count);
 
             // register the lyrics changed event
-            _lyrics.CollectionChanged += LyricsChanged;
+            file.Lines.CollectionChanged += LyricsChanged;
 
             // initialize lyrics source from data
             InitializeSource();
@@ -183,20 +176,16 @@ namespace ti_Lyricstudio.ViewModels
         public void ImportFile(string lrcPath)
         {
             // initialize the file object
-            LyricsFile importedFile = new(lrcPath);
+            file = new(lrcPath);
 
             // load the file
-            _lyrics.Clear();
-            foreach (LyricData line in importedFile.Open())
-            {
-                _lyrics.Add(line);
-            }
+            file.Open();
 
             // get max size of the time column
-            timeColumnMaxSize = _lyrics.Max(l => l.Time.Count);
+            timeColumnMaxSize = file.Lines.Max(l => l.Time.Count);
 
             // register the lyrics changed event
-            _lyrics.CollectionChanged += LyricsChanged;
+            file.Lines.CollectionChanged += LyricsChanged;
 
             // initialize lyrics source from data
             InitializeSource();
@@ -215,7 +204,7 @@ namespace ti_Lyricstudio.ViewModels
             string trimmedText = rawText.Trim();
 
             // clear the lyric data
-            _lyrics.Clear();
+            file.Lines.Clear();
 
             foreach (string line in trimmedText.Split(["\r\n", "\n"], StringSplitOptions.None))
             {
@@ -225,7 +214,7 @@ namespace ti_Lyricstudio.ViewModels
                 if (rawData.GetType() != typeof(LyricData)) continue;
 
                 // add current line to lyric data
-                _lyrics.Add((LyricData)rawData);
+                file.Lines.Add((LyricData)rawData);
 
                 // set max size of the time column
                 if (((LyricData)rawData).Time.Count > timeColumnMaxSize)
@@ -233,7 +222,7 @@ namespace ti_Lyricstudio.ViewModels
             }
 
             // register the lyrics changed event
-            _lyrics.CollectionChanged += LyricsChanged;
+            file.Lines.CollectionChanged += LyricsChanged;
 
             // initialize lyrics source from data
             InitializeSource();
@@ -243,20 +232,20 @@ namespace ti_Lyricstudio.ViewModels
         public void ExportFile(string filePath)
         {
             // ignore request if file is not opened
-            if (file == null || _lyrics == null) return;
+            if (file == null || file.Lines == null) return;
             if (!Opened) return;
 
             // initialize the file object
-            LyricsFile exportFile = new(filePath);
+            LyricFile exportFile = new(filePath);
 
             // delete the additional row before save
-            _lyrics.RemoveAt(_lyrics.Count - 1);
+            file.Lines.RemoveAt(file.Lines.Count - 1);
 
             // request file save
-            exportFile.Save(_lyrics);
+            exportFile.Save();
 
             // re-generate additional row
-            _lyrics.Add(new LyricData() { Time = [] });
+            file.Lines.Add(new LyricData() { Time = [] });
         }
 
         // save currently working lyrics to a file
@@ -264,17 +253,16 @@ namespace ti_Lyricstudio.ViewModels
         public void SaveFile()
         {
             // ignore request if file is not opened
-            if (file == null || _lyrics == null) return;
             if (!Opened) return;
 
             // delete the additional row before save
-            _lyrics.RemoveAt(_lyrics.Count - 1);
+            file.Lines.RemoveAt(file.Lines.Count - 1);
 
             // request file save
-            file.Save(_lyrics);
+            file.Save();
 
             // re-generate additional row
-            _lyrics.Add(new LyricData() { Time = [] });
+            file.Lines.Add(new LyricData() { Time = [] });
 
             // mark workspace as unmodified
             Modified = false;
@@ -288,7 +276,7 @@ namespace ti_Lyricstudio.ViewModels
             // stop the lyrics preview
             PreviewDataContext.Stop();
             // unregister the lyrics changed event
-            _lyrics.CollectionChanged -= LyricsChanged;
+            file.Lines.CollectionChanged -= LyricsChanged;
             // mark workspace as not opened and unmodified
             Opened = false;
             Modified = false;
@@ -356,10 +344,10 @@ namespace ti_Lyricstudio.ViewModels
                         lyric.Time.Add(LyricTime.From(value));
                     }
 
-                    if (_lyrics.IndexOf(lyric) == _lyrics.Count - 1)
+                    if (file.Lines.IndexOf(lyric) == file.Lines.Count - 1)
                     {
                         // add new additional row if user already added data to the existing one
-                        _lyrics.Add(new LyricData() { Time = [] });
+                        file.Lines.Add(new LyricData() { Time = [] });
                     }
                 }, new GridLength(90));
             // configure the created column
@@ -380,7 +368,7 @@ namespace ti_Lyricstudio.ViewModels
         public void CopyCell()
         {
             // ignore request when workspace not ready
-            if (_lyrics == null) return;
+            if (file.Lines == null) return;
 
             // ignore request when cell is not selected
             if (_lyricsGridSource?.CellSelection == null) return;
@@ -389,15 +377,15 @@ namespace ti_Lyricstudio.ViewModels
             int targetRow = _lyricsGridSource.CellSelection.SelectedIndex.RowIndex[0];
             int targetColumn = _lyricsGridSource.CellSelection.SelectedIndex.ColumnIndex;
 
-            if (targetColumn < _lyrics[targetRow].Time.Count)
+            if (targetColumn < file.Lines[targetRow].Time.Count)
             {
                 // copy the selected time
-                _serviceProvider.SetClipboard(_lyrics[targetRow].Time[targetColumn].ToString());
+                _serviceProvider.SetClipboard(file.Lines[targetRow].Time[targetColumn].ToString());
             }
-            else if (targetColumn >= _lyrics[targetRow].Time.Count && targetColumn < timeColumnMaxSize + 1)
+            else if (targetColumn >= file.Lines[targetRow].Time.Count && targetColumn < timeColumnMaxSize + 1)
             {
                 // copy the content of text cell of selected row
-                _serviceProvider.SetClipboard(_lyrics[targetRow].Text);
+                _serviceProvider.SetClipboard(file.Lines[targetRow].Text);
             }
         }
 
@@ -406,7 +394,7 @@ namespace ti_Lyricstudio.ViewModels
         public void PasteCell()
         {
             // ignore request when workspace not ready
-            if (_lyrics == null) return;
+            if (file.Lines == null) return;
 
             // ignore request when cell is not selected
             if (_lyricsGridSource == null ||
@@ -418,7 +406,7 @@ namespace ti_Lyricstudio.ViewModels
             int colIndex = _lyricsGridSource.CellSelection.SelectedIndex.ColumnIndex;
 
             // ignore deletion when target cell is invalid or located in additional row
-            if (rowIndex > _lyrics.Count - 2) return;
+            if (rowIndex > file.Lines.Count - 2) return;
 
             // get text from clipboard
             string rawText = _serviceProvider.GetClipboard();
@@ -452,28 +440,28 @@ namespace ti_Lyricstudio.ViewModels
                 if (((LyricData)parsedText).Time.Count > 0)
                 {
                     // parse clipboard content as LRC-formatted data
-                    _lyrics.Insert(rowIndex + 1, (LyricData)parsedText);
+                    file.Lines.Insert(rowIndex + 1, (LyricData)parsedText);
                 }
                 else
                 {
                     // parse clipboard content as plain text
-                    if (colIndex < _lyrics[rowIndex].Time.Count)
+                    if (colIndex < file.Lines[rowIndex].Time.Count)
                     {
                         // ignore request if text is not valid LRC-formatted time string
                         if (!LyricTime.Verify(trimmedText)) return;
                         // paste time data to selected cell
-                        _lyrics[rowIndex].Time[colIndex] = LyricTime.From(trimmedText);
+                        file.Lines[rowIndex].Time[colIndex] = LyricTime.From(trimmedText);
                     }
-                    else if (colIndex >= _lyrics[rowIndex].Time.Count && colIndex < timeColumnMaxSize)
+                    else if (colIndex >= file.Lines[rowIndex].Time.Count && colIndex < timeColumnMaxSize)
                     {
                         // ignore when value is in incorrect format
                         if (!LyricTime.Verify(trimmedText)) return;
                         // insert time data at the end of the time list of the lyric
-                        _lyrics[rowIndex].Time.Add(LyricTime.From(trimmedText));
+                        file.Lines[rowIndex].Time.Add(LyricTime.From(trimmedText));
                     } else
                     {
                         // paste time data to selected cell
-                        _lyrics[rowIndex].Text = trimmedText;
+                        file.Lines[rowIndex].Text = trimmedText;
                         // workaround: manually update the EditorView
                         DataChanged?.Invoke(this, EventArgs.Empty);
                     }
@@ -486,7 +474,7 @@ namespace ti_Lyricstudio.ViewModels
         public void EmptyCell()
         {
             // ignore request when workspace not ready
-            if (_lyrics == null) return;
+            if (file.Lines == null) return;
 
             // ignore request when cell is not selected
             if (_lyricsGridSource?.CellSelection == null) return;
@@ -496,18 +484,18 @@ namespace ti_Lyricstudio.ViewModels
             int targetColumn = _lyricsGridSource.CellSelection.SelectedIndex.ColumnIndex;
 
             // ignore deletion when target cell is invalid or located in additional row
-            if (targetRow > _lyrics.Count - 2) return;
+            if (targetRow > file.Lines.Count - 2) return;
 
             // check if targetColumn is Time column
-            if (_lyrics[targetRow].Time.Count > targetColumn)
+            if (file.Lines[targetRow].Time.Count > targetColumn)
             {
                 // targetColumn is Time column
-                _lyrics[targetRow].Time[targetColumn] = LyricTime.Empty;
+                file.Lines[targetRow].Time[targetColumn] = LyricTime.EmptyTime;
             }
             else
             {
                 // targetColumn is Text column
-                _lyrics[targetRow].Text = string.Empty;
+                file.Lines[targetRow].Text = string.Empty;
             }
 
             // workaround: manually update the EditorView
@@ -532,10 +520,10 @@ namespace ti_Lyricstudio.ViewModels
             int index = _lyricsGridSource.CellSelection.SelectedIndex.RowIndex[0];
 
             // ignore request when target row is additional row
-            if (index >= _lyrics.Count - 1) return;
+            if (index >= file.Lines.Count - 1) return;
 
             // insert new empty row below the selection
-            _lyrics.Insert(index + 1, new LyricData() { Time = [], Text = string.Empty });
+            file.Lines.Insert(index + 1, new LyricData() { Time = [], Text = string.Empty });
 
             // mark workspace as modified
             Modified = true;
@@ -554,12 +542,12 @@ namespace ti_Lyricstudio.ViewModels
             if (parsedText.GetType() == typeof(LyricData))
             {
                 // parse clipboard content as LRC-formatted data
-                _lyrics.Insert(index + 1, (LyricData)parsedText);
+                file.Lines.Insert(index + 1, (LyricData)parsedText);
             }
             else if (parsedText.GetType() == typeof(string))
             {
                 // parse clipboard content as plain text
-                _lyrics.Insert(index + 1, new LyricData() { Time = [], Text = (string)parsedText });
+                file.Lines.Insert(index + 1, new LyricData() { Time = [], Text = (string)parsedText });
             }
         }
 
@@ -579,7 +567,7 @@ namespace ti_Lyricstudio.ViewModels
             int index = _lyricsGridSource.CellSelection.SelectedIndex.RowIndex[0];
 
             // ignore request when target row is additional row
-            if (index >= _lyrics.Count - 1) return;
+            if (index >= file.Lines.Count - 1) return;
 
             // get text from clipboard
             string rawText = _serviceProvider.GetClipboard();
@@ -631,9 +619,9 @@ namespace ti_Lyricstudio.ViewModels
             if (index <= 0) return;
 
             // ignore request when target row is additional row
-            if (index >= _lyrics.Count - 1) return;
+            if (index >= file.Lines.Count - 1) return;
 
-            _lyrics.Move(index, index - 1);
+            file.Lines.Move(index, index - 1);
 
             // mark workspace as modified
             Modified = true;
@@ -654,9 +642,9 @@ namespace ti_Lyricstudio.ViewModels
             int index = _lyricsGridSource.CellSelection.SelectedIndex.RowIndex[0];
 
             // ignore request if selected row is at the last index or additional row
-            if (index >= _lyrics.Count - 2) return;
+            if (index >= file.Lines.Count - 2) return;
 
-            _lyrics.Move(index, index + 1);
+            file.Lines.Move(index, index + 1);
 
             // mark workspace as modified
             Modified = true;
@@ -669,7 +657,7 @@ namespace ti_Lyricstudio.ViewModels
         public void DeleteRow()
         {
             // ignore request when workspace not ready
-            if (_lyrics == null) return;
+            if (file.Lines == null) return;
 
             // ignore request when cell is not selected
             if (_lyricsGridSource?.CellSelection == null) return;
@@ -678,10 +666,10 @@ namespace ti_Lyricstudio.ViewModels
             int targetRow = _lyricsGridSource.CellSelection.SelectedIndex.RowIndex[0];
 
             // ignore deletion when target row is additional row
-            if (targetRow >= _lyrics.Count - 1) return;
+            if (targetRow >= file.Lines.Count - 1) return;
 
             // delete the target row
-            _lyrics.RemoveAt(targetRow);
+            file.Lines.RemoveAt(targetRow);
 
             // mark workspace as modified
             Modified = true;
@@ -730,7 +718,7 @@ namespace ti_Lyricstudio.ViewModels
             _lyricsGridSource.Columns.RemoveAt(timeColumnMaxSize - 1);
 
             // filter the time lyric data which contains target time column index
-            IEnumerable<ObservableCollection<LyricTime>> filteredTimeList = _lyrics.Where(lyric => lyric.Time.Count >= timeColumnMaxSize).Select(lyric => lyric.Time);
+            IEnumerable<ObservableCollection<LyricTime>> filteredTimeList = file.Lines.Where(lyric => lyric.Time.Count >= timeColumnMaxSize).Select(lyric => lyric.Time);
             foreach (ObservableCollection<LyricTime> timeList in filteredTimeList)
             {
                 if (timeList.Count >= timeColumnMaxSize)
@@ -763,7 +751,7 @@ namespace ti_Lyricstudio.ViewModels
         public void MoveTimeSelection(string direction)
         {
             // ignore request when workspace not ready
-            if (_lyrics == null ||
+            if (file.Lines == null ||
                 _player == null) return;
 
             // ignore request when datagrid is not ready to set time (cell not selected, etc)
@@ -776,7 +764,7 @@ namespace ti_Lyricstudio.ViewModels
             int currentColumn = _lyricsGridSource.CellSelection.SelectedIndex.ColumnIndex;
 
             // ignore request when current cell is invalid or located in additional row
-            if (currentRow > _lyrics.Count - 2) return;
+            if (currentRow > file.Lines.Count - 2) return;
 
             CellIndex newCellIndex;
             switch (direction.ToLower())
@@ -787,17 +775,17 @@ namespace ti_Lyricstudio.ViewModels
                     if (currentRow <= 0) return;
 
                     if (currentColumn <= 0)
-                        newCellIndex = new(_lyrics[currentRow - 1].Time.Count - 1, currentRow - 1);
+                        newCellIndex = new(file.Lines[currentRow - 1].Time.Count - 1, currentRow - 1);
                     else
                         newCellIndex = new(currentColumn - 1, currentRow);
                     break;
                 case "down":
                     // move timpstamp selection down
                     // ignore request when target cell is invalid or located in additional row
-                    if (currentRow > _lyrics.Count - 2) return;
+                    if (currentRow > file.Lines.Count - 2) return;
 
                     // get index of the next timestamp cell
-                    if (currentColumn < _lyrics[currentRow].Time.Count - 1)
+                    if (currentColumn < file.Lines[currentRow].Time.Count - 1)
                         newCellIndex = new(currentColumn + 1, currentRow);
                     else
                         newCellIndex = new(0, currentRow + 1);
@@ -819,7 +807,7 @@ namespace ti_Lyricstudio.ViewModels
         public void SetTime()
         {
             // ignore request when workspace not ready
-            if (_lyrics == null || 
+            if (file.Lines == null || 
                 _player == null) return;
 
             // ignore request when datagrid is not ready to set time (cell not selected, etc)
@@ -832,22 +820,22 @@ namespace ti_Lyricstudio.ViewModels
             int targetColumn = _lyricsGridSource.CellSelection.SelectedIndex.ColumnIndex;
 
             // ignore request when target cell is invalid or located in additional row
-            if (targetRow > _lyrics.Count - 2) return;
+            if (targetRow > file.Lines.Count - 2) return;
 
             // change target cell to a first time column of the current row
             // if target cell is not on a time column
             if (targetColumn > timeColumnMaxSize - 1) targetColumn = 0;
 
             // check if user is trying to add or edit
-            if (targetColumn > _lyrics[targetRow].Time.Count - 1)
+            if (targetColumn > file.Lines[targetRow].Time.Count - 1)
             {
                 // user trying to add; append the new timestamp to list
-                _lyrics[targetRow].Time.Add(LyricTime.From(_player.Time));
+                file.Lines[targetRow].Time.Add(LyricTime.From(_player.Time));
             }
             else
             {
                 // user trying to edit; set time of selected cell to current time
-                _lyrics[targetRow].Time[targetColumn] = LyricTime.From(_player.Time);
+                file.Lines[targetRow].Time[targetColumn] = LyricTime.From(_player.Time);
             }
 
             // freeze selection position when it's the last cell (excluding additional row)
@@ -855,7 +843,7 @@ namespace ti_Lyricstudio.ViewModels
 
             CellIndex newCellIndex;
             // get index of the next timestamp cell
-            if (targetColumn < _lyrics[targetRow].Time.Count - 1)
+            if (targetColumn < file.Lines[targetRow].Time.Count - 1)
                 newCellIndex = new(targetColumn + 1, targetRow);
             else
                 newCellIndex = new(0, targetRow + 1);

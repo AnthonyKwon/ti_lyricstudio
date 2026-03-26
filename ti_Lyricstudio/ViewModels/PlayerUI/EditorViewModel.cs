@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Avalonia.Controls.Shapes;
 using CommunityToolkit.Mvvm.Input;
 using ti_Lyricstudio.Models;
 using ti_Lyricstudio.States;
@@ -12,9 +11,9 @@ namespace ti_Lyricstudio.ViewModels;
 
 public partial class EditorViewModel : ViewModelBase
 {
-    // original lyrics object to track
-    private readonly ObservableCollection<LyricData>? _lyrics;
-
+    // current file of the workspace
+    private readonly LyricFile _file;
+    
     // collection of the line data
     [ObservableProperty]
     private ObservableCollection<EditorLineViewModel>? _lines;
@@ -40,12 +39,12 @@ public partial class EditorViewModel : ViewModelBase
     private int _activeLineIndex = -1;
     private int _oldIndex = -1;
 
-    public EditorViewModel(ObservableCollection<LyricData> lyrics, AudioPlayer player)
+    public EditorViewModel(LyricFile file, AudioPlayer player)
     {
         // register lyrics collection
-        _lyrics = lyrics;
+        _file = file;
         // register data updated event to lyrics collection
-        _lyrics.CollectionChanged += Lyrics_DataUpdated;
+        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
 
         // register audio player and its state change event
         _player = player;
@@ -110,7 +109,7 @@ public partial class EditorViewModel : ViewModelBase
     private void Player_StateChanged(object? sender, PlayerState oldState)
     {
         // ignore when workspace is not loaded
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
             
         // synchronise the player state
         PlayerState = _player.State;
@@ -118,9 +117,6 @@ public partial class EditorViewModel : ViewModelBase
         switch (_player.State)
         {
             case PlayerState.Playing:
-                // do not enter play mode when lyrics or player is not initialized
-                if (_lyrics == null) return;
-
                 // reset active line when player was stopped
                 if (oldState == PlayerState.Stopped)
                     ActiveLineIndex = -1;
@@ -148,9 +144,6 @@ public partial class EditorViewModel : ViewModelBase
     private void Lyrics_DataUpdated(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
         // throw exception when workspace is not loaded
-        if (_lyrics == null)
-            throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
-
         // cache the old selections by timestamp object
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
             
@@ -160,9 +153,9 @@ public partial class EditorViewModel : ViewModelBase
                 line.Dispose();
 
         // create new flattened lyrics object
-        IEnumerable<EditorLineViewModel> selection = from l in _lyrics
+        IEnumerable<EditorLineViewModel> selection = from l in _file.Lines
             from t in l.Time
-            select new EditorLineViewModel(this, t, l.Text, _lyrics.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
+            select new EditorLineViewModel(this, t, l.Text, _file.Lines.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
         Lines = new(selection);
         
         // re-sync selection with newly flattened object
@@ -180,7 +173,7 @@ public partial class EditorViewModel : ViewModelBase
     public void Tick()
     {
         // ignore when workspace is not loaded
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
             
         // find the current line
         int newIndex = -1;
@@ -250,7 +243,7 @@ public partial class EditorViewModel : ViewModelBase
     private void UpdateLyricText()
     {
         // throw exception when workspace is not loaded
-        if (_lyrics == null || Lines == null)
+        if (Lines == null)
             throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
             
         // throw exception when no line is selected
@@ -274,11 +267,11 @@ public partial class EditorViewModel : ViewModelBase
                     timestampIndex++;
                     
                 // update the text of the current line
-                _lyrics[index].Time[timestampIndex] = Lines[flattenedIndex].FlattenedLyrics.Time;
+                _file.Lines[index].Time[timestampIndex] = Lines[flattenedIndex].FlattenedLyrics.Time;
                 break;
             case EditorEditTarget.Text:
                 // update the text of the current line
-                _lyrics[index].Text = Lines[flattenedIndex].FlattenedLyrics.Text;
+                _file.Lines[index].Text = Lines[flattenedIndex].FlattenedLyrics.Text;
                 break;
         }
             
@@ -294,7 +287,7 @@ public partial class EditorViewModel : ViewModelBase
     public void SetTime(EditorLineViewModel line)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // delay to apply on timestamp
         const int internalDelay = -150;
@@ -312,7 +305,7 @@ public partial class EditorViewModel : ViewModelBase
         
         // change timestamp of target line to new one
         line.FlattenedLyrics.Time = newTime;
-        _lyrics[line.FlattenedLyrics.Line].Time[timestampIndex] = newTime;
+        _file.Lines[line.FlattenedLyrics.Line].Time[timestampIndex] = newTime;
         
         // move focus to next line
         int nextLineIndex = index + 1 < Lines.Count - 1 ? index + 1 : Lines.Count - 1;
@@ -324,7 +317,7 @@ public partial class EditorViewModel : ViewModelBase
     public void AddRow(EditorLineViewModel line)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // create new LyricTime object to insert
         LyricTime newTime = LyricTime.From(line.FlattenedLyrics.Time.TotalMillisecond);
@@ -340,19 +333,19 @@ public partial class EditorViewModel : ViewModelBase
             int index = line.FlattenedLyrics.Line;
 
             // insert row to LyricData collection
-            _lyrics.Insert(index + 1, newData);
+            _file.Lines.Insert(index + 1, newData);
             return;
         }
         
         // insert timestamp instead for linked line
-        _lyrics[line.FlattenedLyrics.Line].Time.Insert(line.FlattenedLyrics.LinkIndex + 1, newTime);
+        _file.Lines[line.FlattenedLyrics.Line].Time.Insert(line.FlattenedLyrics.LinkIndex + 1, newTime);
         Lyrics_DataUpdated(this, null);
     }
 
     public void AppendRowFromClipboard(EditorLineViewModel line, string rawData)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // get index of first inserted line
         int index = line.FlattenedLyrics.Line + 1;
@@ -361,15 +354,15 @@ public partial class EditorViewModel : ViewModelBase
         string[] rawDataSplit = rawData.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
         // convert each line to LyricData and insert it
-        _lyrics.CollectionChanged -= Lyrics_DataUpdated;
+        _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
         foreach (var d in rawDataSplit)
         {
             var data = LRCHandler.From(d);
             if (data is not LyricData newLine) continue;
-            _lyrics.Insert(index, newLine);
+            _file.Lines.Insert(index, newLine);
             index++;
         }
-        _lyrics.CollectionChanged += Lyrics_DataUpdated;
+        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
         Lyrics_DataUpdated(this, null);
     }
     
@@ -377,7 +370,7 @@ public partial class EditorViewModel : ViewModelBase
     public void DeleteRow(EditorLineViewModel line)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
@@ -389,13 +382,13 @@ public partial class EditorViewModel : ViewModelBase
             int index = line.FlattenedLyrics.Line;
 
             // remove row from LyricData collection
-            _lyrics.RemoveAt(index);
+            _file.Lines.RemoveAt(index);
 
             return;
         }
         
         // remove current timestamp instead for linked line
-        _lyrics[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
+        _file.Lines[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
         Lyrics_DataUpdated(this, null);
     }
     
@@ -403,7 +396,7 @@ public partial class EditorViewModel : ViewModelBase
     public void MoveRowUp(EditorLineViewModel line, int delta = 1)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
@@ -419,7 +412,7 @@ public partial class EditorViewModel : ViewModelBase
             int newIndex = oldIndex - delta > 0 ? oldIndex - delta : 0;
 
             // move row to new index
-            _lyrics.Move(oldIndex, newIndex);
+            _file.Lines.Move(oldIndex, newIndex);
             return;
         }
 
@@ -432,17 +425,17 @@ public partial class EditorViewModel : ViewModelBase
             data.Text = line.FlattenedLyrics.Text;
             
             // unlink line from current one
-            _lyrics[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
+            _file.Lines[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
             
             // add unlinked line to target location
-            _lyrics.Insert(line.FlattenedLyrics.Line - 1, data);
+            _file.Lines.Insert(line.FlattenedLyrics.Line - 1, data);
             return;
         }
         
         // move inside the timestamp
         int oldLinkIndex = line.FlattenedLyrics.LinkIndex;
         int newLinkIndex = line.FlattenedLyrics.LinkIndex - delta;
-        _lyrics[line.FlattenedLyrics.Line].Time.Move(oldLinkIndex, newLinkIndex);
+        _file.Lines[line.FlattenedLyrics.Line].Time.Move(oldLinkIndex, newLinkIndex);
         Lyrics_DataUpdated(this, null);
     }
     
@@ -450,7 +443,7 @@ public partial class EditorViewModel : ViewModelBase
     public void MoveRowDown(EditorLineViewModel line, int delta = 1)
     {
         // ignore when workspace is not initialized
-        if (_lyrics == null || Lines == null) return;
+        if (Lines == null) return;
         
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
@@ -466,12 +459,12 @@ public partial class EditorViewModel : ViewModelBase
             int newIndex = oldIndex + delta < Lines.Count - 1 ? oldIndex + delta : Lines.Count - 1;
 
             // move row to new index
-            _lyrics.Move(oldIndex, newIndex);
+            _file.Lines.Move(oldIndex, newIndex);
             return;
         }
 
         // check if user trying to move outside linked line
-        if (line.FlattenedLyrics.LinkIndex + delta > _lyrics[line.FlattenedLyrics.Line].Time.Count - 1)
+        if (line.FlattenedLyrics.LinkIndex + delta > _file.Lines[line.FlattenedLyrics.Line].Time.Count - 1)
         {
             // create separate line to unlink
             LyricData data = new();
@@ -479,17 +472,17 @@ public partial class EditorViewModel : ViewModelBase
             data.Text = line.FlattenedLyrics.Text;
             
             // unlink line from current one
-            _lyrics[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
+            _file.Lines[line.FlattenedLyrics.Line].Time.RemoveAt(line.FlattenedLyrics.LinkIndex);
             
             // add unlinked line to target location
-            _lyrics.Insert(line.FlattenedLyrics.Line + 1, data);
+            _file.Lines.Insert(line.FlattenedLyrics.Line + 1, data);
             return;
         }
         
         // move inside the timestamp
         int oldLinkIndex = line.FlattenedLyrics.LinkIndex;
         int newLinkIndex = line.FlattenedLyrics.LinkIndex + delta;
-        _lyrics[line.FlattenedLyrics.Line].Time.Move(oldLinkIndex, newLinkIndex);
+        _file.Lines[line.FlattenedLyrics.Line].Time.Move(oldLinkIndex, newLinkIndex);
         Lyrics_DataUpdated(this, null);
     }
 }

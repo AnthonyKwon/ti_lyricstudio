@@ -1,0 +1,167 @@
+﻿using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace ti_Lyricstudio.Models;
+
+/// <summary>
+/// Information of the lyrics file.
+/// </summary>
+/// <param name="file">Path to the lyrics file.</param>
+public class LyricFile : ObservableObject
+{
+    /// <summary>
+    /// Path to the current <see cref="LyricFile"/>.
+    /// </summary>
+    public string Path { get; private set; }
+
+    /// <summary>
+    /// Headers of the current <see cref="LyricFile"/>.
+    /// </summary>
+    public ObservableCollection<LyricHeader> Headers
+    {
+        get => _headers;
+        set => SetProperty(ref _headers, value);
+    }
+    private ObservableCollection<LyricHeader> _headers;
+    
+    /// <summary>
+    /// Lines of the current <see cref="LyricFile"/>.
+    /// </summary>
+    public ObservableCollection<LyricData> Lines
+    {
+        get => _lines;
+        set => SetProperty(ref _lines, value);
+    }
+    private ObservableCollection<LyricData> _lines;
+
+    /// <summary>
+    /// Create new <see cref="LyricFile"/> instance.
+    /// </summary>
+    public LyricFile()
+    {
+        Path = string.Empty;
+        _headers = [];
+        _lines = [];
+    }
+
+    /// <summary>
+    /// Create new <see cref="LyricFile"/> instance.
+    /// <param name="path">Path of the lyrics file to open.</param>
+    /// </summary>
+    public LyricFile(string path)
+    {
+        Path = path;
+        _headers = [];
+        _lines = [];
+    }
+
+    /// <summary>
+    /// Open and create <see cref="LyricFile"/> from file.
+    /// </summary>
+    /// <param name="path">Path of the lyrics file to open.</param>
+    /// <returns>List of the lyrics' data.</returns>
+    public void Open(string path = "")
+    {
+        // set path when user provided valid one
+        if (path != "" && File.Exists(path)) Path = path;
+        
+        // throw exception if file not found on disk
+        if (!File.Exists(Path)) { throw new FileNotFoundException(); }
+        
+        // clear previous data
+        Headers.Clear();
+        Lines.Clear();
+
+        // initialize StreamReader
+        StreamReader fileStream = new(Path);
+        bool ignoreHeader = false;
+        while (fileStream.Peek() != -1)  // repeat until file end
+        {
+            // read single line of file
+            string? line = fileStream.ReadLine();
+            // end of line is reached but parsing not finished for unknown reason,
+            // break out of loop manually
+            if (line == null) break;
+            try
+            {
+                // parse line to LRC handler
+                object parsedLine = LRCHandler.From(line, ignoreHeader);
+
+                // detect type of parsed line and store into proper collections
+                switch (parsedLine)
+                {
+                    case LyricHeader header:
+                        // store into headers
+                        Headers.Add(header);
+                        break;
+                    case LyricData lyric:
+                        // ignore header once lyric gets returned
+                        if (!ignoreHeader) ignoreHeader = true;
+                        
+                        // store into lines
+                        Lines.Add(lyric);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                // show error and store it as plain-text
+                Console.WriteLine($"This line will be interpreted as plain-text due to error. Reason:\n{ex.Message}");
+                Lines.Add(new LyricData { Text = line });
+            }
+        }
+
+        // close the file
+        fileStream.Close();
+    }
+
+    /// <summary>
+    /// Save <see cref="LyricFile"/> into file.
+    /// </summary>
+    public void Save()
+    {
+        Save(Path);
+    }
+
+    /// <summary>
+    /// Save <see cref="LyricFile"/> into file.
+    /// </summary>s
+    /// <param name="path">file path to save</param>
+    public void Save(string path)
+    {
+        // change path if different one is provided
+        if (Path != path) Path = path;
+        
+        // create a backup of original file
+        if (File.Exists(path))
+        {
+            string backupPath = System.IO.Path.ChangeExtension(path, ".lrc.bak");
+            // remove existing backup file
+            if (File.Exists(backupPath)) File.Delete(backupPath);
+            File.Copy(path, backupPath);
+        }
+
+        // initialise StreamWriter
+        StreamWriter writer = new(path);
+        
+        // write headers into disk
+        foreach (var header in Headers)
+        {
+            var headerString = header.ToString();
+            writer.WriteLine(headerString);
+        }
+
+        // write lines into disk
+        foreach (var lyric in Lines)
+        {
+            var lineString = lyric.ToString();
+            writer.WriteLine(lineString);
+        }
+
+        // close the file
+        writer.Close();
+    }
+}

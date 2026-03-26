@@ -29,7 +29,7 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
     public EditorViewModel EditorDataContext { get; }
 
     // currently working file
-    private LyricsFile? _file;
+    private readonly LyricFile _file = new();
 
     // marker to check if file is opened
     [ObservableProperty]
@@ -43,9 +43,6 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
     [ObservableProperty]
     private Bitmap? _songArtwork;
 
-    // lyrics data used by application
-    private readonly ObservableCollection<LyricData> _lyrics = [];
-
     public PlayerUIWindowViewModel()
     {
         // calling this ViewModel without any param is not intended except designer,
@@ -53,14 +50,14 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         if (!Design.IsDesignMode) throw new InvalidOperationException();
 
         PlayerDataContext = new(_player);
-        EditorDataContext = new(_lyrics, _player);
+        EditorDataContext = new(_file, _player);
     }
 
     public PlayerUIWindowViewModel(AudioPlayer player)
     {
         _player = player;
         PlayerDataContext = new(_player);
-        EditorDataContext = new(_lyrics, _player);
+        EditorDataContext = new(_file, _player);
 
         // wire editing state from editor to player panel
         EditorDataContext.PropertyChanged += (_, e) =>
@@ -95,18 +92,11 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         // generated lrc file path based on the audio file path
         string lrcPath = Path.ChangeExtension(audioPath, ".lrc");
 
-        // initialize the file object
-        _file = new(lrcPath);
-
         // check if lrc file exists
         if (File.Exists(lrcPath))
         {
             // load the file
-            _lyrics.Clear();
-            foreach (LyricData line in _file.Open())
-            {
-                _lyrics.Add(line);
-            }
+            _file.Open(lrcPath);
         }
         else
         {
@@ -117,8 +107,8 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
             emptyData.Text = "Start typing your lyrics here!";
 
             // bind empty data to new list
-            _lyrics.Clear();
-            _lyrics.Add(emptyData);
+            _file.Lines = new();
+            _file.Lines.Add(emptyData);
         }
             
         try

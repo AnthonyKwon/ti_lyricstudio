@@ -9,7 +9,7 @@ namespace ti_Lyricstudio.Models;
 public static partial class LRCHandler
 {
     // regex to find LRC-formatted header
-    [GeneratedRegex(@"^\[(?<id>[a-z#]+):(?<value>.+)\]$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^\[(?<type>[a-z#]+):(?<value>.+)\]$", RegexOptions.Compiled)]
     private static partial Regex Header();
 
     // regex to find LRC-formatted lyric line
@@ -29,14 +29,20 @@ public static partial class LRCHandler
         // check if current line is empty line or whitespace-only
         if (!Header().IsMatch(line) && !Content().IsMatch(line)) return new LyricData { Text = line };
         
-        // ignore header when requested
-        if (ignoreHeader && Header().IsMatch(line)) return new LyricData { Text = line };
+        // check if current line is matched as header
+        if (Header().IsMatch(line))
+        {
+            // handle header as plain-text when user requested
+            if (ignoreHeader) return new LyricData { Text = line };
+            
+            // return header data
+            var groups = Header().Match(line).Groups;
+            return new LyricHeader(groups["type"].Value, groups["value"].Value);
+        }
 
         // return text-only line when it's not valid LRC line
-        MatchCollection matches = Content().Matches(line);
+        var matches = Content().Matches(line);
         if (matches.Count == 0) return new LyricData { Text = line };
-
-        // TODO: implement proper LRC header handler
         
         // lyrics data object to return
         LyricData lyric = new();
@@ -44,9 +50,6 @@ public static partial class LRCHandler
         // iterate over every matches
         foreach (Match match in matches)
         {
-            // skip if current line is not matched
-            if (!match.Success) continue;
-
             // add timestamp from matches
             foreach (Capture capture in match.Groups["time"].Captures)
                 lyric.Time.Add(LyricTime.From(capture.Value));
@@ -57,16 +60,5 @@ public static partial class LRCHandler
 
         // return lyrics data
         return lyric;
-    }
-
-    /// <summary>
-    /// Convert <see cref="LyricData"/> to LRC-formatted <see cref="String"/>.
-    /// </summary>
-    /// <param name="lyric"></param>
-    /// <returns>LRC formatted <see cref="String"/> of <see cref="LyricData"/></returns>
-    public static string To(LyricData lyric)
-    {
-        // this does everything ;)
-        return lyric.ToString();
     }
 }
