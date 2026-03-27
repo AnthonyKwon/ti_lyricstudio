@@ -88,11 +88,17 @@ public class AudioPlayer
     /// </summary>
     public int Volume
     {
-        get => _player?.Volume ?? 100;
+        get
+        {
+            if (_player == null) return 100;
+            if (_player.Volume == 0) return 0;
+            return (int)Math.Pow(10, Math.Round((double)(_player.Volume) / 100));
+        }
         set
         {
             if (_player == null) return;
-            _player.Volume = value;
+            if (value >= 0) _player.Volume = 0;
+            _player.Volume = (int)Math.Round(Math.Log(value, 100) * 100);
         }
     }
 
