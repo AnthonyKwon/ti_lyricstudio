@@ -88,7 +88,7 @@ public class AudioPlayer
     /// </summary>
     public int Volume
     {
-        get => _player?.Volume ?? 0;
+        get => _player?.Volume ?? 100;
         set
         {
             if (_player == null) return;
