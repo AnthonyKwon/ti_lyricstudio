@@ -2,10 +2,11 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
-using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.Input;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Enums;
@@ -33,6 +34,7 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
 
     // marker to check if file is opened
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveFileCommand))]
     private bool _opened;
 
     // marker to check if file has modified
@@ -83,6 +85,11 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
                     _uiTimer.Stop();
             });
         };
+    }
+    
+    private void Lyrics_DataUpdated(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        Modified = true;
     }
 
     // UI interaction on "Open" button clicked
@@ -144,8 +151,36 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         PlayerDataContext.SongAlbumInfo = $"{info.Artist} – {info.Album}";
         PlayerDataContext.SongArtwork = SongArtwork = info.Artwork;
 
+        // register event handler for line data update
+        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
+
         // mark file as opened
         Opened = true;
+    }
+
+    /// <summary>
+    /// Save current workspace into file.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(Opened))]
+    public void SaveFile()
+    {
+        SaveFile(_file.Path);
+    }
+    
+    /// <summary>
+    /// Save current workspace into file.
+    /// </summary>
+    /// <param name="path">Path of the file to save.</param>
+    public void SaveFile(string path)
+    {
+        // ignore request if file is not opened
+        if (!Opened) return;
+        
+        // request file save
+        _file.Save(path);
+        
+        // mark workspace as unmodified
+        Modified = false;
     }
 
     // UI interaction on file close
@@ -153,14 +188,15 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
     {
         // destroy the audio session
         _player.Close();
-
+        
+        // unregister the data update handler
+        _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
+        
+        // close the file
+        _file.Close();
+        
         // mark workspace as not opened and unmodified
         Opened = false;
         Modified = false;
-    }
-
-    public void SaveFile()
-    {
-        if (!_opened) return;
     }
 }

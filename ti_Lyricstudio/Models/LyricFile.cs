@@ -9,7 +9,6 @@ namespace ti_Lyricstudio.Models;
 /// <summary>
 /// Information of the lyrics file.
 /// </summary>
-/// <param name="file">Path to the lyrics file.</param>
 public class LyricFile : ObservableObject
 {
     /// <summary>
@@ -115,7 +114,7 @@ public class LyricFile : ObservableObject
             {
                 // show error and store it as plain-text
                 Console.WriteLine($"This line will be interpreted as plain-text due to error. Reason:\n{ex.Message}");
-                Lines.Add(new LyricData { Text = line });
+                Lines.Add(new LyricData { Time = [LyricTime.EmptyTime], Text = line });
             }
         }
 
