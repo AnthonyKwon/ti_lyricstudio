@@ -27,13 +27,13 @@ public static partial class LRCHandler
     public static object From(string line, bool ignoreHeader=false)
     {
         // check if current line is empty line or whitespace-only
-        if (!Header().IsMatch(line) && !Content().IsMatch(line)) return new LyricData { Text = line };
+        if (!Header().IsMatch(line) && !Content().IsMatch(line)) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
         
         // check if current line is matched as header
         if (Header().IsMatch(line))
         {
             // handle header as plain-text when user requested
-            if (ignoreHeader) return new LyricData { Text = line };
+            if (ignoreHeader) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
             
             // return header data
             var groups = Header().Match(line).Groups;
@@ -42,7 +42,7 @@ public static partial class LRCHandler
 
         // return text-only line when it's not valid LRC line
         var matches = Content().Matches(line);
-        if (matches.Count == 0) return new LyricData { Text = line };
+        if (matches.Count == 0) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
         
         // lyrics data object to return
         LyricData lyric = new();
