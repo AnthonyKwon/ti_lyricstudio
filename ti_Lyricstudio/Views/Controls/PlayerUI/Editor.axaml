@@ -47,7 +47,7 @@
 						Height="{Binding LineHeight}">
 						<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*" ColumnSpacing="10">
 							<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="Auto,30">
-								<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent"
+								<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent" MinWidth="95"
 								       DoubleTapped="LineText_DoubleTapped">
 									<TextBlock x:Name="Timestamp"
 									           Foreground="{Binding LineFgBrush}"
