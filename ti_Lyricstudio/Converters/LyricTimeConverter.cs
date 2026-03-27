@@ -22,8 +22,11 @@ public class LyricTimeConverter: IValueConverter
             return new BindingNotification(new InvalidCastException(), BindingErrorType.Error);
 
         if (!LyricTime.Verify(time))
+        {
+            Console.WriteLine($"Timestamp \"{time}\" is not valid.");
             return BindingOperations.DoNothing;
-        
+        }
+
         return LyricTime.From(time);
     }
 }
