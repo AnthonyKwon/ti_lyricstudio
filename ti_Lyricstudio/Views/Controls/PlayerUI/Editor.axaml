@@ -139,9 +139,9 @@
 										</Style>
 									</TextBox.Styles>
 								</TextBox>
-								<Border Grid.Column="0" x:Name="ActionBar" CornerRadius="4" HorizontalAlignment="Right" 
-								        Width="{Binding ActionBarWidth}"
-								        IsVisible="{Binding Selected}">
+								<Border Grid.Column="0" x:Name="ActionBar"
+								        HorizontalAlignment="Right" Width="200" CornerRadius="4"
+								        IsVisible="{Binding ActionBarVisible}">
 									<Border.Background>
 										<LinearGradientBrush StartPoint="5%,100%" EndPoint="20%,100%">
 											<GradientStop Color="{Binding GradientStop1}" Offset="0"/>
@@ -150,10 +150,6 @@
 									</Border.Background>
 									<StackPanel Orientation="Horizontal" Spacing="4"
 									            HorizontalAlignment="Right" Margin="8, 0">
-										<controls:EditorButton x:Name="SetTimeBtn" Width="30" Height="30"
-										                       Click="EditorButton_Click"
-										                       IsVisible="{Binding IsNotStopped}"
-										                       Icon="{StaticResource SetTimeIcon}"/>
 										<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
 										                       Click="EditorButton_Click"
 										                       IsVisible="{Binding !IsPlaying}"

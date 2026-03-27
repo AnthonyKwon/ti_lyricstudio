@@ -38,7 +38,8 @@
 			</StackPanel>
 		</Panel>
 		<Grid x:Name="MainView" ColumnDefinitions="450,*,50" IsEnabled="{Binding Opened}" IsVisible="{Binding Opened}">
-			<controls:PlayerPanel Grid.Column="0" MaxWidth="450" MaxHeight="670" Margin="50" DataContext="{Binding PlayerDataContext}"/>
+			<controls:PlayerPanel Grid.Column="0" MaxWidth="450" MaxHeight="670" Margin="50"
+			                      SetTimeClick="Player_SetTimeClick" DataContext="{Binding PlayerDataContext}"/>
 			<controls:Editor Grid.Column="1" Margin="0, 50" DataContext="{Binding EditorDataContext}"/>
 			<!-- dummy control to reserve name, position, and size -->
 			<StackPanel Grid.Column="2" Spacing="25" Margin="0, 20" HorizontalAlignment="Center">

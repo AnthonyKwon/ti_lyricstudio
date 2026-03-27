@@ -284,10 +284,12 @@ public partial class EditorViewModel : ViewModelBase
     }
 
     // set time of current row
-    public void SetTime(EditorLineViewModel line)
+    public void SetTime()
     {
         // ignore when workspace is not initialized
         if (Lines == null) return;
+        // ignore when no lines are selected
+        if (SelectedLines.Count == 0) return;
         
         // delay to apply on timestamp
         const int internalDelay = -150;
@@ -300,6 +302,7 @@ public partial class EditorViewModel : ViewModelBase
         LyricTime newTime = LyricTime.From(timestampWithDelay);
 
         // get index of previous timestamp
+        var line = SelectedLines.First();
         int index = line.FlattenedLyrics.Line;
         int timestampIndex = line.FlattenedLyrics.LinkIndex;
         

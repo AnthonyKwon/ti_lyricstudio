@@ -31,7 +31,7 @@ public partial class PlayerPanelViewModel : ViewModelBase
 
     // current state of the audio player
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RewindCommand), nameof(StopCommand), nameof(PlayOrPauseCommand), nameof(FastForwardCommand), nameof(SetTimeCommand), nameof(ToggleMuteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RewindCommand), nameof(StopCommand), nameof(PlayOrPauseCommand), nameof(FastForwardCommand), nameof(ToggleMuteCommand))]
     private PlayerState _state;
 
     // whether the editor is currently in edit mode (disables play button)
@@ -119,6 +119,17 @@ public partial class PlayerPanelViewModel : ViewModelBase
     {
         // synchronise state with player
         _player.Mute = value;
+
+        if (value)
+        {
+            // disable all volume steps properties
+            IsVolumeStep0 = false;
+            IsVolumeStep1 = false;
+            IsVolumeStep2 = false;
+            IsVolumeStep3 = false;
+            IsVolumeStep4 = false;
+        }
+        else OnVolumeChanged(Volume);
     }
 
     // event handler for player state change
@@ -194,12 +205,6 @@ public partial class PlayerPanelViewModel : ViewModelBase
     private void FastForward()
     {
         _player.FastForward();
-    }
-
-    [RelayCommand(CanExecute = nameof(IsNotStopped))]
-    private void SetTime()
-    {
-        Console.WriteLine("hello world!");
     }
 
     [RelayCommand(CanExecute = nameof(IsReady))]

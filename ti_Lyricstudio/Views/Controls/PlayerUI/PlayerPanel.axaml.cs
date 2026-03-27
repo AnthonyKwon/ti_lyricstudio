@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -11,6 +12,15 @@ public partial class PlayerPanel : UserControl
 {
     BindingExpressionBase _subscription;
 
+    public static readonly RoutedEvent SetTimeClickEvent =
+        RoutedEvent.Register<PlayerPanel, RoutedEventArgs>(nameof(SetTimeClick), RoutingStrategies.Direct);
+
+    public event EventHandler<RoutedEventArgs> SetTimeClick
+    {
+        add => AddHandler(SetTimeClickEvent, value);
+        remove => RemoveHandler(SetTimeClickEvent, value);
+    }
+    
     public PlayerPanel()
     {
         InitializeComponent();
@@ -23,6 +33,14 @@ public partial class PlayerPanel : UserControl
 
         // bind seekbar value to player duration variable
         _subscription = TimeSlider.Bind(RangeBase.ValueProperty, new Binding("Time"));
+    }
+    
+    // event when set time button is clicked
+    private void SetTimeButton_Click(object? sender, RoutedEventArgs e)
+    {
+        // pass event to SetTimeClickEvent
+        RoutedEventArgs eventArgs = new() { RoutedEvent = SetTimeClickEvent };
+        RaiseEvent(eventArgs);
     }
 
     // event when seekbar is pressed

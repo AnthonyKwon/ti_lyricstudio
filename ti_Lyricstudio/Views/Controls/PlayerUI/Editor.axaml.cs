@@ -190,9 +190,6 @@ public partial class Editor : UserControl
 
         switch (control.Name)
         {
-            case "SetTimeBtn":
-                _viewModel.SetTime(line);
-                break;
             case "AddRowBtn":
                 _viewModel.AddRow(line);
                 break;

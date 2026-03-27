@@ -17,12 +17,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     private FlattenedLyricData _flattenedLyrics;
     
     // width of the action bar
-    public double ActionBarWidth => _editor.PlayerState switch
-    {
-        PlayerState.Playing => 46,
-        PlayerState.Paused => 230,
-        _ => 200
-    };
+    public bool ActionBarVisible => _editor.PlayerState != PlayerState.Playing && Selected;
     
     // height of the line
     public static double LineHeight { get; set; } = 51d;
@@ -93,7 +88,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     
     partial void OnLineStateChanged(EditorLineState value)
     {
-        OnPropertyChanged(nameof(ActionBarWidth));
+        OnPropertyChanged(nameof(ActionBarVisible));
         OnPropertyChanged(nameof(EditingTime));
         OnPropertyChanged(nameof(EditingText));
         OnPropertyChanged(nameof(IsNotStopped));
@@ -107,7 +102,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(_editor.PlayerState)) return;
-        OnPropertyChanged(nameof(ActionBarWidth));
+        OnPropertyChanged(nameof(ActionBarVisible));
         OnPropertyChanged(nameof(IsPlaying));
         OnPropertyChanged(nameof(IsNotStopped));
         OnPropertyChanged(nameof(ScrollActive));

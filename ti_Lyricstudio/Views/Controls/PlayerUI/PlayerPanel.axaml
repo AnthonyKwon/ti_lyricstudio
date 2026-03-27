@@ -95,8 +95,9 @@
 					Icon="{StaticResource FastForwardIcon}"
 					Command="{Binding FastForwardCommand}"/>
 				<controls:PlayerButton x:Name="SetTimeButton"
+				    IsEnabled="{Binding IsNotStopped}"
 				    Icon="{StaticResource SetTimeIcon}"
-				    Command="{Binding SetTimeCommand}"/>
+				    Click="SetTimeButton_Click"/>
 			</StackPanel>
 		</Grid>
 		<Grid Grid.Row="4" ColumnDefinitions="22,*" ColumnSpacing="10" Margin="50,0">

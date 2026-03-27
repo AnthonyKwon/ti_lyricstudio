@@ -133,4 +133,10 @@ public partial class PlayerUIWindow : Window
     {
         await CloseWorkspace();
     }
+    
+    private void Player_SetTimeClick(object? sender, RoutedEventArgs e)
+    {
+        PlayerUIWindowViewModel viewModel = DataContext as PlayerUIWindowViewModel ?? throw new MemberAccessException("Failed to load view model.");
+        viewModel.EditorDataContext.SetTime();
+    }
 }
