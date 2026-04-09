@@ -216,7 +216,7 @@ public partial class EditorViewModel : ViewModelBase
     {
         if (Lines == null) return;
 
-        if (commit && SelectedLines.Count == 1)
+        if (commit && SelectedLines.Count >= 1)
             UpdateLyricText();
 
         // reset editing line back to Selected
@@ -249,35 +249,33 @@ public partial class EditorViewModel : ViewModelBase
         // throw exception when no line is selected
         if (SelectedLines == null || SelectedLines.Count == 0)
             throw new InvalidOperationException("UpdateLyricText can't be called without any line selected.");
-            
-        // throw exception when multiple lines are selected
-        // this is not implemented yet
-        if (SelectedLines.Count > 1)
-            throw new InvalidOperationException("Updating multiple lines simultaneously is not supported.");
-            
-        // find index for LyricData and FlattenedLyricData
-        int flattenedIndex = Lines.IndexOf(SelectedLines[0]);
-        int index = SelectedLines[0].FlattenedLyrics.Line;
 
-        switch (Lines[flattenedIndex].EditTarget)
+        foreach (var line in SelectedLines)
         {
-            case EditorEditTarget.Time:
-                int timestampIndex = 0;
-                for (int i = flattenedIndex - 1; i >= 0 && Lines[i].FlattenedLyrics.Line == index; i++)
-                    timestampIndex++;
-                    
-                // update the text of the current line
-                _file.Lines[index].Time[timestampIndex] = Lines[flattenedIndex].FlattenedLyrics.Time;
-                break;
-            case EditorEditTarget.Text:
-                // update the text of the current line
-                _file.Lines[index].Text = Lines[flattenedIndex].FlattenedLyrics.Text;
-                break;
+            // find index for LyricData and FlattenedLyricData
+            int index = line.FlattenedLyrics.Line;
+
+            switch (line.EditTarget)
+            {
+                case EditorEditTarget.Time:
+                    int timestampIndex = 0;
+                    for (int i = Lines.IndexOf(line) - 1; i >= 0 && Lines[i].FlattenedLyrics.Line == index; i++)
+                        timestampIndex++;
+
+                    // update the text of the current line
+                    _file.Lines[index].Time[timestampIndex] = line.FlattenedLyrics.Time;
+                    Console.WriteLine(_file.Lines[index].Time[timestampIndex]);
+                    break;
+                case EditorEditTarget.Text:
+                    // update the text of the current line
+                    _file.Lines[index].Text = line.FlattenedLyrics.Text;
+                    break;
+            }
+
+            // change the current line state back to select mode
+            line.LineState = EditorLineState.Selected;
         }
-            
-        // change the current line state back to select mode
-        Lines[flattenedIndex].LineState = EditorLineState.Selected;
-        
+
         // rebuild the flattened data
         // this is required to synchronise linked lines
         Lyrics_DataUpdated(this, null);
@@ -360,10 +358,21 @@ public partial class EditorViewModel : ViewModelBase
         _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
         foreach (var d in rawDataSplit)
         {
-            var data = LRCHandler.From(d);
-            if (data is not LyricData newLine) continue;
-            _file.Lines.Insert(index, newLine);
-            index++;
+            try
+            {
+                var data = LRCHandler.From(d);
+                if (data is LyricHeader newHeader)
+                    _file.Headers.Add(newHeader);
+                else if (data is LyricData newLine)
+                    _file.Lines.Insert(index, newLine);
+                index++;
+            }
+            catch (Exception ex)
+            {
+                // show error and store it as plain-text
+                Console.WriteLine($"This line will be interpreted as plain-text due to error. Reason:\n{ex.Message}");
+                _file.Lines.Add(new LyricData { Time = [LyricTime.EmptyTime], Text = d });
+            }
         }
         _file.Lines.CollectionChanged += Lyrics_DataUpdated;
         Lyrics_DataUpdated(this, null);
@@ -377,6 +386,13 @@ public partial class EditorViewModel : ViewModelBase
         
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
+        
+        // decrease player active line index
+        if (ActiveLineIndex > 0 && Lines[ActiveLineIndex].FlattenedLyrics == line.FlattenedLyrics)
+        {
+            ActiveLineIndex -= 1;
+            _oldIndex -= 1;
+        }
         
         // check if current line is not linked line
         if (!line.FlattenedLyrics.Linked)
