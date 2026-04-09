@@ -19,8 +19,14 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // width of the action bar
     public bool ActionBarVisible => _editor.PlayerState != PlayerState.Playing && Selected;
     
-    // height of the line
-    public static double LineHeight { get; set; } = 51d;
+    // height of each line and text
+    public const double LineHeight = 51d;
+    public const double InnerLineHeight = 32d;
+    public const double TextHeight = 26d;
+    
+    // height of current line
+    [ObservableProperty]
+    private double _currentHeight;
 
     // state of the current line
     [ObservableProperty]

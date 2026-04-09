@@ -30,10 +30,11 @@
 				<VectorTransition Property="Offset" Duration="0:0:0.3" Easing="CubicEaseOut"/>
 			</Transitions>
 		</ScrollViewer.Transitions>
-		<ItemsControl x:Name="EditorView" ItemsSource="{Binding Lines}">
+		<ItemsControl x:Name="EditorView" Height="{Binding EditorHeight}"
+		              ItemsSource="{Binding Lines}">
 			<ItemsControl.ItemsPanel>
 				<ItemsPanelTemplate>
-					<VirtualizingStackPanel/>
+					<VirtualizingStackPanel CacheLength="{Binding VirtualRange}"/>
 				</ItemsPanelTemplate>
 			</ItemsControl.ItemsPanel>
 			<ItemsControl.ItemTemplate>
@@ -44,7 +45,8 @@
 						PointerEntered="Editor_PointerEntered"
 						PointerExited="Editor_PointerExited"
 						PointerPressed="EditorLine_PointerPressed"
-						Height="{Binding LineHeight}">
+						MinHeight="{x:Static vm:EditorLineViewModel.LineHeight}" 
+						Height="{Binding CurrentHeight}">
 						<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*" ColumnSpacing="10">
 							<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="Auto,30">
 								<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent" MinWidth="95"
@@ -52,9 +54,9 @@
 									<TextBlock x:Name="Timestamp"
 									           Foreground="{Binding LineFgBrush}"
 									           Opacity="{Binding TimeOpacity}"
-									           Margin="10,0" VerticalAlignment="Center"
+									           Margin="10,10" VerticalAlignment="Top"
 									           FontFamily="{StaticResource BarlowCondensed}"
-									           FontFeatures="+tnum" FontSize="26"
+									           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.TextHeight}"
 									           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
 										<TextBlock.Transitions>
 											<Transitions>
@@ -69,7 +71,7 @@
 								         CaretBrush="{Binding BgBrush}"
 								         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
 								         KeyDown="EditTextBox_KeyDown"
-								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="26"
+								         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.TextHeight}"
 								         Text="{Binding FlattenedLyrics.Time,
 												Converter={StaticResource LyricTimeConverter},
 												UpdateSourceTrigger=LostFocus}"
@@ -89,6 +91,7 @@
 								</TextBox>
 								<!-- Add 1px bottom margin to match height with Time text -->
 								<controls:EditorButton Grid.Column="1" x:Name="AddLinkedLine" Width="30" Height="29"
+								                       Click="EditorButton_Click"
 								                       Margin="0,0,0,1"
 								                       Background="{Binding LineBgBrush}"
 								                       Icon="{StaticResource AddLinkedLineIcon}">
@@ -100,23 +103,23 @@
 									</controls:EditorButton.IsVisible>
 								</controls:EditorButton>
 							</Grid>
-							<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*" HorizontalAlignment="Stretch">
-								<controls:AutoScrollTextBlock Grid.Column="0" x:Name="AutoscrollText"
+							<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*"
+							      HorizontalAlignment="Stretch">
+								<TextBlock Grid.Column="0" x:Name="Text"
 								                        DoubleTapped="LineText_DoubleTapped"
+								                        Background="Transparent"
 								                        Foreground="{Binding LineFgBrush}"
-								                        IsScrollActive="{Binding ScrollActive}"
-								                        OverflowWidth="{Binding ScrollOverflow}"
+								                        LineHeight="{x:Static vm:EditorLineViewModel.InnerLineHeight}"
 								                        Opacity="{Binding TextOpacity}"
-								                        VerticalAlignment="Center" TextAlignment="Center"
-								                        FontSize="26" FontWeight="Medium"
-								                        Text="{Binding FlattenedLyrics.Text,
-																UpdateSourceTrigger=LostFocus}">
-									<controls:AutoScrollTextBlock.Transitions>
+								                        FontSize="{x:Static vm:EditorLineViewModel.TextHeight}" FontWeight="Medium"
+								                        Text="{Binding FlattenedLyrics.Text, UpdateSourceTrigger=LostFocus}"
+								                        TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center">
+									<TextBlock.Transitions>
 										<Transitions>
 											<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
 										</Transitions>
-									</controls:AutoScrollTextBlock.Transitions>
-								</controls:AutoScrollTextBlock>
+									</TextBlock.Transitions>
+								</TextBlock>
 								<TextBox Grid.Column="0" x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
 								         BorderThickness="0"  CornerRadius="4" 
 								         Background="{Binding FgBrush}"
@@ -124,7 +127,7 @@
 								         CaretBrush="{Binding BgBrush}"
 								         IsVisible="{Binding EditingText}"
 								         VerticalAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-								         FontSize="26" FontWeight="Medium" Text="{Binding FlattenedLyrics.Text}"
+								         FontSize="{x:Static vm:EditorLineViewModel.TextHeight}" FontWeight="Medium" Text="{Binding FlattenedLyrics.Text}"
 								         KeyDown="EditTextBox_KeyDown">
 									<TextBox.Styles>
 										<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">

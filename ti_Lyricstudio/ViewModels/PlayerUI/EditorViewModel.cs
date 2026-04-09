@@ -39,6 +39,12 @@ public partial class EditorViewModel : ViewModelBase
     private int _activeLineIndex = -1;
     private int _oldIndex = -1;
 
+    [ObservableProperty]
+    private double _editorHeight;
+
+    [ObservableProperty]
+    private double _virtualRange = 0.5;
+
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {
         // register lyrics collection
@@ -264,7 +270,6 @@ public partial class EditorViewModel : ViewModelBase
 
                     // update the text of the current line
                     _file.Lines[index].Time[timestampIndex] = line.FlattenedLyrics.Time;
-                    Console.WriteLine(_file.Lines[index].Time[timestampIndex]);
                     break;
                 case EditorEditTarget.Text:
                     // update the text of the current line
