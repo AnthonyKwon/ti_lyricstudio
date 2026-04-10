@@ -16,10 +16,10 @@ public partial class EditorViewModel : ViewModelBase
     
     // collection of the line data
     [ObservableProperty]
-    private ObservableCollection<EditorLineViewModel>? _lines;
+    private ObservableCollection<EditorLineViewModel> _lines = [];
 
     // currently selected line from editor
-    public readonly ObservableCollection<EditorLineViewModel> SelectedLines = new();
+    public readonly ObservableCollection<EditorLineViewModel> SelectedLines = [];
 
     // player to get track current audio duration
     private readonly AudioPlayer _player;
@@ -82,9 +82,6 @@ public partial class EditorViewModel : ViewModelBase
     /// <param name="e"></param>
     private void Editor_SelectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        // ignore when lyrics is not set
-        if (Lines == null) return;
-
         // reset all lines to Normal state
         foreach (var line in Lines)
             line.LineState = EditorLineState.Normal;
@@ -109,9 +106,6 @@ public partial class EditorViewModel : ViewModelBase
 
     private void Player_StateChanged(object? sender, PlayerState oldState)
     {
-        // ignore when workspace is not loaded
-        if (Lines == null) return;
-            
         // synchronise the player state
         PlayerState = _player.State;
             
@@ -149,11 +143,11 @@ public partial class EditorViewModel : ViewModelBase
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
             
         // dispose all previous lines
-        if (Lines != null)
-            foreach (var line in Lines)
-                line.Dispose();
+        foreach (var line in Lines)
+            line.Dispose();
 
         // create new flattened lyrics object
+        Lines.Clear();
         IEnumerable<EditorLineViewModel> selection = from l in _file.Lines
             from t in l.Time
             select new EditorLineViewModel(this, t, l.Text, _file.Lines.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
@@ -173,8 +167,6 @@ public partial class EditorViewModel : ViewModelBase
     // called on each UI timer tick to update lyric sync
     public void Tick()
     {
-        // ignore when workspace is not loaded
-        if (Lines == null) return;
             
         // find the current line
         int newIndex = -1;
@@ -202,8 +194,6 @@ public partial class EditorViewModel : ViewModelBase
 
     public void EnterEditMode(EditorLineViewModel line, EditorEditTarget target)
     {
-        if (Lines == null) return;
-
         _wasPlayingBeforeEdit = _player.State == PlayerState.Playing;
         if (_wasPlayingBeforeEdit)
             _player.Pause();
@@ -215,8 +205,6 @@ public partial class EditorViewModel : ViewModelBase
 
     public void ExitEditMode(bool commit)
     {
-        if (Lines == null) return;
-
         if (commit && SelectedLines.Count >= 1)
             UpdateLyricText();
 
@@ -243,10 +231,6 @@ public partial class EditorViewModel : ViewModelBase
     [RelayCommand]
     private void UpdateLyricText()
     {
-        // throw exception when workspace is not loaded
-        if (Lines == null)
-            throw new InvalidOperationException("UpdateLyricText can't be called without workspace loaded.");
-            
         // throw exception when no line is selected
         if (SelectedLines == null || SelectedLines.Count == 0)
             throw new InvalidOperationException("UpdateLyricText can't be called without any line selected.");
@@ -284,8 +268,6 @@ public partial class EditorViewModel : ViewModelBase
     // set time of current row
     public void SetTime()
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
         // ignore when no lines are selected
         if (SelectedLines.Count == 0) return;
         
@@ -317,9 +299,6 @@ public partial class EditorViewModel : ViewModelBase
     // insert new row below current one
     public void AddRow(EditorLineViewModel line)
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
-        
         // create new LyricTime object to insert
         LyricTime newTime = LyricTime.From(line.FlattenedLyrics.Time.TotalMillisecond);
 
@@ -345,9 +324,6 @@ public partial class EditorViewModel : ViewModelBase
 
     public void AppendRowFromClipboard(EditorLineViewModel line, string rawData)
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
-        
         // get index of first inserted line
         int index = line.FlattenedLyrics.Line + 1;
         
@@ -381,9 +357,6 @@ public partial class EditorViewModel : ViewModelBase
     // remove current row from data
     public void DeleteRow(EditorLineViewModel line)
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
-        
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
         
@@ -414,9 +387,6 @@ public partial class EditorViewModel : ViewModelBase
     // move current row up
     public void MoveRowUp(EditorLineViewModel line, int delta = 1)
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
-        
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
         
@@ -461,9 +431,6 @@ public partial class EditorViewModel : ViewModelBase
     // move current row down
     public void MoveRowDown(EditorLineViewModel line, int delta = 1)
     {
-        // ignore when workspace is not initialized
-        if (Lines == null) return;
-        
         // block operation when only one timestamp left
         if (Lines.Count <= 1) return;
         

@@ -99,6 +99,8 @@ public partial class Editor : UserControl
             else
                 Dispatcher.UIThread.Invoke(UpdateScrollPosition);
         }
+        else if (e.PropertyName == nameof(EditorViewModel.Lines))
+            GetLineElementWidth();
     }
 
     private void UpdateScrollPosition()
@@ -194,49 +196,52 @@ public partial class Editor : UserControl
         }
     }
 
+    private void GetLineElementWidth()
+    {
+        // define and initialize variables (calculated text line width, total lines height)
+        if (_linesHeight.Length != _viewModel.Lines.Count) _linesHeight = new double[_viewModel.Lines.Count];
+            
+        Typeface timeFontDef = _timeFontDef ??= GetTypeface(TypefaceTarget.Time);
+        Typeface textFontDef = _textFontDef ??= GetTypeface(TypefaceTarget.Text);
+        int i = 0;
+
+        foreach (var line in _viewModel.Lines)
+        {
+            // get text width from current content
+            TextLayout timeMeasure = new TextLayout(
+                line.FlattenedLyrics.Time.ToString(),
+                timeFontDef,
+                [ new FontFeature { Tag = "tnum" } ],
+                EditorLineViewModel.TextHeight,
+                Brushes.Black
+            );
+
+            // create TextLayout to measure text width
+            TextLayout textMeasure = new(
+                line.FlattenedLyrics.Text,
+                textFontDef,
+                EditorLineViewModel.TextHeight,
+                Brushes.Black
+            );
+
+            // measure height of current line from text width
+            double textLineWidth = EditorView.Bounds.Width
+                                   - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 20) - 30d;
+                
+            _linesHeight[i] = line.CurrentHeight = 
+                EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight
+                * (Math.Ceiling(textMeasure.Width / textLineWidth) - 1);
+            i++;
+        }
+    }
+
     private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)
     {
         // ignore if viewModel is not initialized
         if (_viewModel?.Lines == null) return;
 
         // update width of every line when width changed
-        if (e.WidthChanged)
-        {
-            // define and initialize variables (calculated text line width, total lines height)
-            if (_linesHeight.Length != _viewModel.Lines.Count) _linesHeight = new double[_viewModel.Lines.Count];
-            Typeface timeFontDef = _timeFontDef ??= GetTypeface(TypefaceTarget.Time);
-            Typeface textFontDef = _textFontDef ??= GetTypeface(TypefaceTarget.Text);
-            int i = 0;
-
-            foreach (var line in _viewModel.Lines)
-            {
-                // get text width from current content
-                TextLayout timeMeasure = new TextLayout(
-                    line.FlattenedLyrics.Time.ToString(),
-                    timeFontDef,
-                    [ new FontFeature { Tag = "tnum" } ],
-                    EditorLineViewModel.TextHeight,
-                    Brushes.Black
-                );
-
-                // create TextLayout to measure text width
-                TextLayout textMeasure = new(
-                    line.FlattenedLyrics.Text,
-                    textFontDef,
-                    EditorLineViewModel.TextHeight,
-                    Brushes.Black
-                );
-
-                // measure height of current line from text width
-                double textLineWidth = EditorView.Bounds.Width
-                    - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 20) - 30d;
-                
-                _linesHeight[i] = line.CurrentHeight = 
-                    EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight
-                    * (Math.Ceiling(textMeasure.Width / textLineWidth) - 1);
-                i++;
-            }
-        }
+        if (e.WidthChanged) GetLineElementWidth();
     }
 
     // switch to Select mode when user tapped the line (in View/Play mode)
