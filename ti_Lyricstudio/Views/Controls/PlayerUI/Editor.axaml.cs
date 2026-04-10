@@ -33,7 +33,13 @@ public partial class Editor : UserControl
     {
         InitializeComponent();
         EditorView.TemplateApplied += (_, e) =>
+        {
             _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
+            Console.WriteLine($"scrollViewer: {_scrollViewer}");
+            // workaround: move scroll to 1 on startup
+            // ScrollViewer does not respond to updates until it scrolls once to valid value
+            if (_scrollViewer != null) _scrollViewer.Offset = new Vector(0, 1);
+        };
     }
     
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -123,8 +129,8 @@ public partial class Editor : UserControl
         }
         
         // scroll into active line
-        // ScrollIntoView does not support transition, so it needs some workaround. Full flow:
-        // call `ScrollIntoView` first, store offset, disable transition,
+        // workaround: ScrollIntoView does not support transition, so it needs some workaround. Full flow:
+        //   call `ScrollIntoView` first, store offset, disable transition,
         //   restore previous position, re-enable transition, and set offset
         if (_scrollViewer == null) return;
         
@@ -135,12 +141,12 @@ public partial class Editor : UserControl
         // store new position and current transition
         Vector scrollOffset = _scrollViewer.Offset;
         var transition = _scrollViewer.Transitions;
-        
+    
         // disable animation temporarily and reset scroll Offset
         _scrollViewer.Transitions = null;
         _scrollViewer.Offset = oldScrollOffset;
         _scrollViewer.Transitions = transition;
-        
+    
         // set new scroll position
         _scrollViewer.Offset = scrollOffset;
     }
