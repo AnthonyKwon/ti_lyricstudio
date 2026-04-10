@@ -54,7 +54,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public IBrush LineFgBrush => Selected ? BgBrush : FgBrush;
     // gradient color of the line
     public Color GradientStop1 => new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
-    public Color GradientStop2 => new(FgBrush.Color.A, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
+    public Color GradientStop2 => new(210, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
     // properties for AutoScrollTextBlock
     public bool ScrollActive => Active && IsPlaying != Busy;
     public double ScrollOverflow => Selected ? 190d : 0d;

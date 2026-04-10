@@ -2,10 +2,11 @@ using Avalonia.Controls;
 using System;
 using System.Linq;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -17,21 +18,24 @@ public partial class Editor : UserControl
 {
     // view model of the editor
     private EditorViewModel? _viewModel;
-    
+
+    // inner ScrollViewer from ListBox template
+    private ScrollViewer? _scrollViewer;
+
     // whether auto-scroll is blocked or not
     private bool _scrollBlocked;
-    
+
     // typeface to measure text width
     private Typeface? _typeface;
-    
+
     //
     private double[] _linePos = [];
-    private double[] _lineScroll = [];
 
     public Editor()
     {
         InitializeComponent();
-        //KeyboardNavigation.SetTabNavigation(EditorView, KeyboardNavigationMode.Continue);
+        EditorView.TemplateApplied += (_, e) =>
+            _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
     }
     
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -59,6 +63,7 @@ public partial class Editor : UserControl
             _viewModel.ExitEditMode(true);
 
         _viewModel.SelectedLines.Clear();
+        EditorView.UnselectAll();
     }
 
     private void Editor_DataContextChanged(object? sender, EventArgs e)
@@ -87,24 +92,38 @@ public partial class Editor : UserControl
     private void UpdateScrollPosition()
     {
         // ignore when viewmodel is not initialized or scroll is blocked
-        if (_viewModel == null || _scrollBlocked) return;
-        
-        // check if active line is out of view
+        if (_viewModel?.Lines == null || _scrollBlocked) return;
+
         int idx = Math.Max(0, _viewModel.ActiveLineIndex);
-        
-        /*
+        var activeLine = _viewModel.Lines[idx];
+
+        if (_scrollViewer == null) return;
+
+        // check if active line is already in view
         double top = idx > 0 ? _linePos[idx - 1] : 0;
         double bottom = _linePos[idx];
 
-        Console.WriteLine($"{idx}, Height: {_viewModel.Lines?[idx].CurrentHeight ?? 0}, Top: {top}, Bottom: {bottom}, Scroll: {_lineScroll[idx]}, EditorStart: {EditorScroll.Offset.Y}, EditorEnd: {EditorScroll.Offset.Y + EditorScroll.Bounds.Height}" +
-                          (top >= EditorScroll.Offset.Y && bottom <= EditorScroll.Offset.Y + EditorScroll.Bounds.Height ? string.Empty : $", Editor will Scroll to {_lineScroll[idx]}"));
-        
-        if (top >= EditorScroll.Offset.Y && 
-            bottom <= EditorScroll.Offset.Y + EditorScroll.Bounds.Height) return;
-        
-        // move scroll to new position
-        EditorScroll.Offset = new Vector(0, Math.Max(0, _lineScroll[idx]));
-        */
+        Console.Write($"{idx}, Top: {top}, Bottom: {bottom}, EditorTop: {_scrollViewer.Offset.Y}, EditorBottom: {_scrollViewer.Offset.Y + _scrollViewer.Bounds.Height}");
+        if (top >= _scrollViewer.Offset.Y && bottom <= _scrollViewer.Offset.Y + _scrollViewer.Bounds.Height)
+        {
+            Console.WriteLine(string.Empty);
+            return;
+        }
+
+        // scroll into active line
+        EditorView.ScrollIntoView(activeLine);
+
+        // anchor active line to 1/4 from top
+            var element = EditorView.GetVisualDescendants()
+                .OfType<Border>()
+                .FirstOrDefault(b => b.DataContext == activeLine);
+
+            var pos = element?.TransformToVisual(_scrollViewer)?.Transform(new Point(0, 0));
+            if (pos.HasValue)
+                _scrollViewer.Offset = new Vector(0, Math.Max(0, _scrollViewer.Offset.Y + pos.Value.Y - _scrollViewer.Bounds.Height / 4));
+            
+            
+            Console.WriteLine($", Scrolling: {_scrollViewer.Offset.Y}, pos: {pos.Value.Y}, 1/4: {_scrollViewer.Bounds.Height / 4}");
     }
 
     private void Editor_PointerEntered(object? sender, PointerEventArgs e)
@@ -145,18 +164,17 @@ public partial class Editor : UserControl
         // update width of every line when width changed
         if (e.WidthChanged)
         {
-            // define and initialize variables (scroll height, calculated text line width, total lines height)
+            // define and initialize variables (calculated text line width, total lines height)
             if (_linePos.Length != _viewModel.Lines.Count) _linePos = new double[_viewModel.Lines.Count];
-            if (_lineScroll.Length != _viewModel.Lines.Count) _lineScroll = new double[_viewModel.Lines.Count];
-            double textLineWidth = EditorScroll.Bounds.Width - 125d;
+            double textLineWidth = EditorView.Bounds.Width - 125d;
             double totalHeight = 0d;
             int i = 0;
-            
+
             foreach (var line in _viewModel.Lines)
             {
                 // get text width from current content
                 if (_typeface == null) InitializeTypeface();
-                
+
                 // create FormattedText to measure text width
                 FormattedText formattedText = new(
                     line.FlattenedLyrics.Text,
@@ -166,32 +184,13 @@ public partial class Editor : UserControl
                     EditorLineViewModel.TextHeight,
                     Brushes.Black
                 );
-                
+
                 // measure height of current line from text width
                 line.CurrentHeight = EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight * (Math.Ceiling(formattedText.Width / textLineWidth) - 1);
                 totalHeight += line.CurrentHeight;
-                
-                // get height, position, and line size of virtual viewport
-                double virtualHeight = EditorScroll.Bounds.Height * _viewModel.VirtualRange * 2;
-                double virtualPos = totalHeight - EditorScroll.Bounds.Height * _viewModel.VirtualRange;
-                double virtualSize = Math.Floor(virtualHeight / EditorLineViewModel.LineHeight);
-
-                for (var j = 0; j < Math.Ceiling(virtualPos / EditorLineViewModel.LineHeight); j++)
-                    _lineScroll[i] += EditorLineViewModel.LineHeight;
-
-                for (var j = 0; j < virtualSize; j++)
-                {
-                    int idx = (int)Math.Max(0, Math.Ceiling(virtualPos / EditorLineViewModel.LineHeight) + j);
-                    if (_viewModel.Lines.Count <= idx) continue;
-                    
-                    _lineScroll[i] += _viewModel.Lines[idx].CurrentHeight;
-                }
-                
                 _linePos[i] = totalHeight;
                 i++;
             }
-            // set total height of EditorView
-            EditorView.Height = totalHeight;
         }
     }
 

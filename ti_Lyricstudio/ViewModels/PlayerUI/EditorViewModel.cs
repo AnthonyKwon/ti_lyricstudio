@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia;
 using CommunityToolkit.Mvvm.Input;
 using ti_Lyricstudio.Models;
 using ti_Lyricstudio.States;
@@ -41,7 +42,7 @@ public partial class EditorViewModel : ViewModelBase
 
     [ObservableProperty]
     private double _editorHeight;
-
+    
     [ObservableProperty]
     private double _virtualRange = 0.5;
 
