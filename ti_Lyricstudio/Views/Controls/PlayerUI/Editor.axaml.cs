@@ -1,11 +1,13 @@
 using Avalonia.Controls;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ti_Lyricstudio.ViewModels;
@@ -14,6 +16,12 @@ namespace ti_Lyricstudio.Views.Controls;
 
 public partial class Editor : UserControl
 {
+    private enum TypefaceTarget
+    {
+        Time,
+        Text
+    }
+
     // view model of the editor
     private EditorViewModel? _viewModel;
 
@@ -24,7 +32,8 @@ public partial class Editor : UserControl
     private bool _scrollBlocked;
 
     // typeface to measure text width
-    private Typeface? _typeface;
+    private Typeface? _timeFontDef;
+    private Typeface? _textFontDef;
 
     // cached height of every line
     private double[] _linesHeight = [];
@@ -35,7 +44,6 @@ public partial class Editor : UserControl
         EditorView.TemplateApplied += (_, e) =>
         {
             _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
-            Console.WriteLine($"scrollViewer: {_scrollViewer}");
             // workaround: move scroll to 1 on startup
             // ScrollViewer does not respond to updates until it scrolls once to valid value
             if (_scrollViewer != null) _scrollViewer.Offset = new Vector(0, 1);
@@ -160,24 +168,29 @@ public partial class Editor : UserControl
     {
         _scrollBlocked = false;
     }
-
-    private void InitializeTypeface()
+    
+    private Typeface GetTypeface(TypefaceTarget target)
     {
         try
         {
             // get TextBox to get font properties
             TextBlock textBlock = EditorView.GetVisualDescendants()
                 .OfType<TextBlock>()
-                .First(t => t.Name == "Text");
+                .First(t => t.Name == $"{target.ToString()}Input");
             
             // create TypeFace object from line font properties
-            _typeface = new(textBlock.FontFamily, textBlock.FontStyle, textBlock.FontWeight, textBlock.FontStretch);
+            return new(textBlock.FontFamily, textBlock.FontStyle, textBlock.FontWeight, textBlock.FontStretch);
         }
         catch (Exception ex) when (ex is ArgumentNullException or InvalidOperationException)
         {
             // failed to find TextBox to get properties
             // retrieve line font properties manually
-            _typeface = new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
+            return target switch
+            {
+                TypefaceTarget.Time => new("Barlow Condensed"),
+                TypefaceTarget.Text => new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium),
+                _ => new()
+            };
         }
     }
 
@@ -191,27 +204,36 @@ public partial class Editor : UserControl
         {
             // define and initialize variables (calculated text line width, total lines height)
             if (_linesHeight.Length != _viewModel.Lines.Count) _linesHeight = new double[_viewModel.Lines.Count];
-            double textLineWidth = EditorView.Bounds.Width - 135d;
+            Typeface timeFontDef = _timeFontDef ??= GetTypeface(TypefaceTarget.Time);
+            Typeface textFontDef = _textFontDef ??= GetTypeface(TypefaceTarget.Text);
             int i = 0;
 
             foreach (var line in _viewModel.Lines)
             {
                 // get text width from current content
-                if (_typeface == null) InitializeTypeface();
+                TextLayout timeMeasure = new TextLayout(
+                    line.FlattenedLyrics.Time.ToString(),
+                    timeFontDef,
+                    [ new FontFeature { Tag = "tnum" } ],
+                    EditorLineViewModel.TextHeight,
+                    Brushes.Black
+                );
 
-                // create FormattedText to measure text width
-                FormattedText formattedText = new(
+                // create TextLayout to measure text width
+                TextLayout textMeasure = new(
                     line.FlattenedLyrics.Text,
-                    System.Globalization.CultureInfo.CurrentCulture,
-                    FlowDirection.LeftToRight,
-                    _typeface ?? new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium),
+                    textFontDef,
                     EditorLineViewModel.TextHeight,
                     Brushes.Black
                 );
 
                 // measure height of current line from text width
-                _linesHeight[i] = line.CurrentHeight =
-                    EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight * (Math.Ceiling(formattedText.Width / textLineWidth) - 1);
+                double textLineWidth = EditorView.Bounds.Width
+                    - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 20) - 30d;
+                
+                _linesHeight[i] = line.CurrentHeight = 
+                    EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight
+                    * (Math.Ceiling(textMeasure.Width / textLineWidth) - 1);
                 i++;
             }
         }
