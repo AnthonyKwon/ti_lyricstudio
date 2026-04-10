@@ -2,8 +2,6 @@ using Avalonia.Controls;
 using System;
 using System.Linq;
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -28,8 +26,8 @@ public partial class Editor : UserControl
     // typeface to measure text width
     private Typeface? _typeface;
 
-    //
-    private double[] _linePos = [];
+    // cached height of every line
+    private double[] _linesHeight = [];
 
     public Editor()
     {
@@ -94,36 +92,57 @@ public partial class Editor : UserControl
         // ignore when viewmodel is not initialized or scroll is blocked
         if (_viewModel?.Lines == null || _scrollBlocked) return;
 
-        int idx = Math.Max(0, _viewModel.ActiveLineIndex);
-        var activeLine = _viewModel.Lines[idx];
-
-        if (_scrollViewer == null) return;
-
-        // check if active line is already in view
-        double top = idx > 0 ? _linePos[idx - 1] : 0;
-        double bottom = _linePos[idx];
-
-        Console.Write($"{idx}, Top: {top}, Bottom: {bottom}, EditorTop: {_scrollViewer.Offset.Y}, EditorBottom: {_scrollViewer.Offset.Y + _scrollViewer.Bounds.Height}");
-        if (top >= _scrollViewer.Offset.Y && bottom <= _scrollViewer.Offset.Y + _scrollViewer.Bounds.Height)
+        int index = Math.Max(0, _viewModel.ActiveLineIndex);
+        if (index <= _viewModel.OldIndex)
         {
-            Console.WriteLine(string.Empty);
-            return;
-        }
-
-        // scroll into active line
-        EditorView.ScrollIntoView(activeLine);
-
-        // anchor active line to 1/4 from top
+            // backward direction
+            // check if current line is visible
             var element = EditorView.GetVisualDescendants()
-                .OfType<Border>()
-                .FirstOrDefault(b => b.DataContext == activeLine);
-
-            var pos = element?.TransformToVisual(_scrollViewer)?.Transform(new Point(0, 0));
-            if (pos.HasValue)
-                _scrollViewer.Offset = new Vector(0, Math.Max(0, _scrollViewer.Offset.Y + pos.Value.Y - _scrollViewer.Bounds.Height / 4));
+                .OfType<ListBoxItem>()
+                .FirstOrDefault(b => b.DataContext == _viewModel.Lines[index > 0 ? index - 1 : 0]);
+            if (element != null) return;
             
+            // get index from height calculation
+            for (double height = 0; index > 0 && height < EditorView.Bounds.Height * 0.25; index--)
+                height += _linesHeight[index];
+        }
+        else
+        {
+            // forward direction
+            // check if current line is visible
+            var element = EditorView.GetVisualDescendants()
+                .OfType<ListBoxItem>()
+                .FirstOrDefault(b => b.DataContext == _viewModel.Lines[index + 1 < _linesHeight.Length ? index + 1 : _linesHeight.Length - 1]);
+            if (element != null) return;
             
-            Console.WriteLine($", Scrolling: {_scrollViewer.Offset.Y}, pos: {pos.Value.Y}, 1/4: {_scrollViewer.Bounds.Height / 4}");
+            // get index from height calculation
+            if (index > 0) index -= 1;
+            for (double height = 0; index < _linesHeight.Length && height < EditorView.Bounds.Height * 0.75; index++)
+                height += _linesHeight[index];
+            index--;
+        }
+        
+        // scroll into active line
+        // ScrollIntoView does not support transition, so it needs some workaround. Full flow:
+        // call `ScrollIntoView` first, store offset, disable transition,
+        //   restore previous position, re-enable transition, and set offset
+        if (_scrollViewer == null) return;
+        
+        // set scroll position into current index
+        Vector oldScrollOffset = _scrollViewer.Offset;
+        EditorView.ScrollIntoView(index);
+        
+        // store new position and current transition
+        Vector scrollOffset = _scrollViewer.Offset;
+        var transition = _scrollViewer.Transitions;
+        
+        // disable animation temporarily and reset scroll Offset
+        _scrollViewer.Transitions = null;
+        _scrollViewer.Offset = oldScrollOffset;
+        _scrollViewer.Transitions = transition;
+        
+        // set new scroll position
+        _scrollViewer.Offset = scrollOffset;
     }
 
     private void Editor_PointerEntered(object? sender, PointerEventArgs e)
@@ -165,9 +184,8 @@ public partial class Editor : UserControl
         if (e.WidthChanged)
         {
             // define and initialize variables (calculated text line width, total lines height)
-            if (_linePos.Length != _viewModel.Lines.Count) _linePos = new double[_viewModel.Lines.Count];
-            double textLineWidth = EditorView.Bounds.Width - 125d;
-            double totalHeight = 0d;
+            if (_linesHeight.Length != _viewModel.Lines.Count) _linesHeight = new double[_viewModel.Lines.Count];
+            double textLineWidth = EditorView.Bounds.Width - 135d;
             int i = 0;
 
             foreach (var line in _viewModel.Lines)
@@ -186,9 +204,8 @@ public partial class Editor : UserControl
                 );
 
                 // measure height of current line from text width
-                line.CurrentHeight = EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight * (Math.Ceiling(formattedText.Width / textLineWidth) - 1);
-                totalHeight += line.CurrentHeight;
-                _linePos[i] = totalHeight;
+                _linesHeight[i] = line.CurrentHeight =
+                    EditorLineViewModel.LineHeight + EditorLineViewModel.InnerLineHeight * (Math.Ceiling(formattedText.Width / textLineWidth) - 1);
                 i++;
             }
         }

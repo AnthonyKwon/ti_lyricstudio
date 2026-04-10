@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Avalonia;
 using CommunityToolkit.Mvvm.Input;
 using ti_Lyricstudio.Models;
 using ti_Lyricstudio.States;
@@ -38,13 +37,8 @@ public partial class EditorViewModel : ViewModelBase
     // index of the currently active (playing) line
     [ObservableProperty]
     private int _activeLineIndex = -1;
+    [ObservableProperty]
     private int _oldIndex = -1;
-
-    [ObservableProperty]
-    private double _editorHeight;
-    
-    [ObservableProperty]
-    private double _virtualRange = 0.5;
 
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {
