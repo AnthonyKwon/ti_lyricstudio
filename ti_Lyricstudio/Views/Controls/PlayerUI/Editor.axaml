@@ -71,7 +71,8 @@
 								<TextBlock x:Name="Timestamp"
 								           Foreground="{Binding LineFgBrush}"
 								           Opacity="{Binding TimeOpacity}"
-								           Margin="10,10" VerticalAlignment="Top"
+								           Margin="14,10,10,10"
+								           TextAlignment="Center" VerticalAlignment="Top"
 								           FontFamily="{StaticResource BarlowCondensed}"
 								           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.TextHeight}"
 								           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
@@ -138,6 +139,7 @@
 								</TextBlock.Transitions>
 							</TextBlock>
 							<TextBox Grid.Column="0" x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
+							         Margin="0, 0, 4, 0"
 							         BorderThickness="0"  CornerRadius="4" 
 							         Background="{Binding FgBrush}"
 							         Foreground="{Binding BgBrush}"
