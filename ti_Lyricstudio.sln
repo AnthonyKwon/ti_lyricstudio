@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.12.35527.113
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ti_Lyricstudio", "ti_Lyricstudio\ti_Lyricstudio.csproj", "{9ECA1ACC-C4A2-42AF-A9A4-9CE51331CFEB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ti_lyricstudio", "ti_lyricstudio\ti_lyricstudio.csproj", "{9ECA1ACC-C4A2-42AF-A9A4-9CE51331CFEB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{4DD51306-5DC1-42AA-96DD-AF003E32B13B}"
 EndProject
