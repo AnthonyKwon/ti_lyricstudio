@@ -8,7 +8,7 @@
         x:Class="ti_Lyricstudio.Views.PlayerUIWindow"
         x:DataType="vm:PlayerUIWindowViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="MainWindow"
+        Title="ti:lyricstudio"
 		MinWidth="1280" MinHeight="720"
 		Width="1280" Height="720">
 
