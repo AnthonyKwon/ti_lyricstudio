@@ -49,7 +49,7 @@ public class AudioPlayer
     private Media? _media;
     private MediaPlayer? _player;
 
-    // LibVLC audio synchronise offset (in milliseconds)
+    // Get or set synchronise offset. (in milliseconds)
     public long SyncOffset { get; set; } = 0;
 
     // workaround: use separate Stopwatch timer to track playback audio duration
@@ -157,7 +157,7 @@ public class AudioPlayer
     }
         
     /// <summary>
-    /// Get or set the time position of the audio player. (in milliseconds)
+    /// Get or set the time position of the audio player(in milliseconds).
     /// </summary>
     public long Time
     {
