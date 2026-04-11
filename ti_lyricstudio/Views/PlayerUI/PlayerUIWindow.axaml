@@ -7,6 +7,7 @@
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="720"
         x:Class="ti_lyricstudio.Views.PlayerUIWindow"
         x:DataType="vm:PlayerUIWindowViewModel"
+        Closing="Window_OnClosing"
         Icon="/Assets/avalonia-logo.ico"
         Title="ti:lyricstudio"
 		MinWidth="1280" MinHeight="720"
