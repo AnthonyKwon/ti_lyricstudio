@@ -19,6 +19,11 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // width of the action bar
     public bool ActionBarVisible => _editor.PlayerState != PlayerState.Playing && Selected;
     
+    // height of each line and text
+    public static double LineHeight = AppConfig.Data.Editor.Height;
+    public static double InnerLineHeight = Math.Floor(AppConfig.Data.Editor.Height * 2 / 3);
+    public static double FontSize = AppConfig.Data.Editor.FontSize;
+    
     // minimum width of the timestamp
     public static double TimestampMinWidth
     {
@@ -29,13 +34,8 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
             TimestampMinWidthChanged?.Invoke(null, EventArgs.Empty);
         }
     }
-    private static double _timestampMinWidth = 95d;
+    private static double _timestampMinWidth = AppConfig.Data.Editor.TimestampMinWidth;
     public static event EventHandler? TimestampMinWidthChanged;
-    
-    // height of each line and text
-    public const double LineHeight = 51d;
-    public const double InnerLineHeight = 32d;
-    public const double TextHeight = 26d;
     
     // height of current line
     [ObservableProperty]

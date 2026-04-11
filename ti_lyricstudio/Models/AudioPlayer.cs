@@ -9,15 +9,15 @@ namespace ti_lyricstudio.Models;
 
 public class AudioPlayer
 {
-    public static uint VLCCachingSize { get; set; } = 1000;
+    private static uint CacheSize => AppConfig.Data.Player.CacheSize;
 #if OS_WINDOWS
         // variables used for LibVLCSharp (for windows)
         private static readonly string[] VLCParams = [
             "--no-video",  // disable video output, (saves some processing power)
             "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
             "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={VLCCachingSize}",  // set VLC caching size to specified value
-            $"--network-caching={VLCCachingSize}",  // set VLC caching size to specified value
+            $"--file-caching={Cacheize}",  // set VLC caching size to specified value
+            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
             "--clock-jitter=0",  // tighten jitter tolerance of the player
             "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
         ];
@@ -27,8 +27,8 @@ public class AudioPlayer
             "--no-video",  // disable video output, (saves some processing power)
             "--aout=pulse",  // force output module to pulseaudio (untested, solve cracking caused by mmdevice)
             "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={VLCCachingSize}",  // set VLC caching size to specified value
-            $"--network-caching={VLCCachingSize}",  // set VLC caching size to specified value
+            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
+            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
             "--clock-jitter=0",  // tighten jitter tolerance of the player
             "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
         ];
@@ -37,8 +37,8 @@ public class AudioPlayer
     private static readonly string[] VLCParams = [
         "--no-video",  // disable video output, (saves some processing power)
         "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-        $"--file-caching={VLCCachingSize}",  // set VLC caching size to specified value
-        $"--network-caching={VLCCachingSize}",  // set VLC caching size to specified value
+        $"--file-caching={CacheSize}",  // set VLC caching size to specified value
+        $"--network-caching={CacheSize}",  // set VLC caching size to specified value
         "--clock-jitter=0",  // tighten jitter tolerance of the player
         "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
     ];
@@ -50,7 +50,7 @@ public class AudioPlayer
     private MediaPlayer? _player;
 
     // Get or set synchronise offset. (in milliseconds)
-    public long SyncOffset { get; set; } = 0;
+    private static long SyncOffset => AppConfig.Data.Player.SyncOffset;
 
     // workaround: use separate Stopwatch timer to track playback audio duration
     //     update speed of the libVLCsharp is slow, which makes not appropriate for tracking time.
@@ -75,11 +75,12 @@ public class AudioPlayer
     /// </summary>
     public bool Mute
     {
-        get => _player?.Mute ?? false;
+        get => _player?.Mute ?? AppConfig.Data.Player.Mute;
         set
         {
             if (_player == null) return;
             _player.Mute = value;
+            AppConfig.Data.Player.Mute = value;
         }
     }
     
@@ -88,11 +89,12 @@ public class AudioPlayer
     /// </summary>
     public int Volume
     {
-        get => _player?.Volume ?? 100;
+        get => _player?.Volume ?? AppConfig.Data.Player.Volume;
         set
         {
             if (_player == null) return;
             _player.Volume = value;
+            AppConfig.Data.Player.Volume = value;
         }
     }
 

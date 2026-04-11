@@ -212,7 +212,7 @@ public partial class Editor : UserControl
                 line.FlattenedLyrics.Time.ToString(),
                 timeFontDef,
                 [ new FontFeature { Tag = "tnum" } ],
-                EditorLineViewModel.TextHeight,
+                EditorLineViewModel.FontSize,
                 Brushes.Black
             );
 
@@ -220,7 +220,7 @@ public partial class Editor : UserControl
             TextLayout textMeasure = new(
                 line.FlattenedLyrics.Text,
                 textFontDef,
-                EditorLineViewModel.TextHeight,
+                EditorLineViewModel.FontSize,
                 Brushes.Black
             );
 

@@ -74,7 +74,7 @@
 								           Margin="14,10,10,10"
 								           TextAlignment="Center" VerticalAlignment="Top"
 								           FontFamily="{StaticResource BarlowCondensed}"
-								           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.TextHeight}"
+								           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
 								           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
 									<TextBlock.Transitions>
 										<Transitions>
@@ -91,7 +91,7 @@
 							         TextAlignment="Center" VerticalAlignment="Top" VerticalContentAlignment="Center"
 							         KeyDown="EditTextBox_KeyDown"
 							         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum"
-							         FontSize="{x:Static vm:EditorLineViewModel.TextHeight}"
+							         FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
 							         Text="{Binding FlattenedLyrics.Time,
 											Converter={StaticResource LyricTimeConverter},
 											UpdateSourceTrigger=LostFocus}"
@@ -131,7 +131,7 @@
 							                        Foreground="{Binding LineFgBrush}"
 							                        LineHeight="{x:Static vm:EditorLineViewModel.InnerLineHeight}"
 							                        Opacity="{Binding TextOpacity}"
-							                        FontSize="{x:Static vm:EditorLineViewModel.TextHeight}" FontWeight="Medium"
+							                        FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
 							                        Text="{Binding FlattenedLyrics.Text, UpdateSourceTrigger=LostFocus}"
 							                        TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center">
 								<TextBlock.Transitions>
@@ -148,7 +148,7 @@
 							         CaretBrush="{Binding BgBrush}"
 							         IsVisible="{Binding EditingText}"
 							         TextAlignment="Center" VerticalContentAlignment="Center"
-							         FontSize="{x:Static vm:EditorLineViewModel.TextHeight}" FontWeight="Medium"
+							         FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
 							         Text="{Binding FlattenedLyrics.Text}" TextWrapping="Wrap"
 							         KeyDown="EditTextBox_KeyDown">
 								<TextBox.Styles>
