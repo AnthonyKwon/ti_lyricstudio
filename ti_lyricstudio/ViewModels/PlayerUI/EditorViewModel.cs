@@ -39,6 +39,10 @@ public partial class EditorViewModel : ViewModelBase
     private int _activeLineIndex = -1;
     [ObservableProperty]
     private int _oldIndex = -1;
+    
+    //
+    [ObservableProperty]
+    private bool _scrollBlocked;
 
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {

@@ -3,7 +3,6 @@
 			 xmlns:vm="using:ti_lyricstudio.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-			 xmlns:conv="clr-namespace:ti_lyricstudio.Converters.Editor;assembly=ti_lyricstudio"
              xmlns:controls="using:ti_lyricstudio.Views.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
 			 DataContextChanged="Editor_DataContextChanged"
@@ -11,11 +10,6 @@
              DetachedFromVisualTree="Editor_DetachedFromVisualTree"
              x:Class="ti_lyricstudio.Views.Controls.Editor"
 			 x:DataType="vm:EditorViewModel">
-
-	<UserControl.Resources>
-		<!-- Definition of resource converters -->
-		<conv:LyricTimeConverter x:Key="LyricTimeConverter"/>
-	</UserControl.Resources>
 	
 	<UserControl.Styles>
 		<Style Selector="ListBox#EditorView ScrollViewer">
@@ -52,154 +46,17 @@
 	<ListBox x:Name="EditorView"
 	         Background="Transparent"
 	         ItemsSource="{Binding Lines}"
-	         SelectionMode="Single"
-	         SizeChanged="Editor_SizeChanged">
+	         Padding="0"
+	         SelectionMode="Single">
+		<ListBox.ItemsPanel>
+			<ItemsPanelTemplate>
+				<!-- workaround: disable virtualization which breaks automatic scroll tracking -->
+				<StackPanel/>
+			</ItemsPanelTemplate>
+		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
-				<Border
-					Background="{Binding LineBgBrush}"
-					CornerRadius="4"  Focusable="True"
-					PointerEntered="Editor_PointerEntered"
-					PointerExited="Editor_PointerExited"
-					PointerPressed="EditorLine_PointerPressed"
-					MinHeight="{x:Static vm:EditorLineViewModel.LineHeight}" 
-					Height="{Binding CurrentHeight}">
-					<Grid x:Name="EditorLine" ColumnDefinitions="Auto,*" ColumnSpacing="10">
-						<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="Auto,30">
-							<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent" MinWidth="{Binding TimestampMinWidth}"
-							       DoubleTapped="LineText_DoubleTapped">
-								<TextBlock x:Name="Timestamp"
-								           Foreground="{Binding LineFgBrush}"
-								           Opacity="{Binding TimeOpacity}"
-								           Margin="14,10,10,10"
-								           TextAlignment="Center" VerticalAlignment="Top"
-								           FontFamily="{StaticResource BarlowCondensed}"
-								           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
-								           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
-									<TextBlock.Transitions>
-										<Transitions>
-											<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
-										</Transitions>
-									</TextBlock.Transitions>
-								</TextBlock>
-							</Panel>
-							<TextBox Grid.Column="0" x:Name="TimeInput" BorderThickness="0"
-							         Background="{Binding FgBrush}"
-							         Foreground="{Binding BgBrush}"
-							         CaretBrush="{Binding BgBrush}"
-							         Height="{x:Static vm:EditorLineViewModel.LineHeight}"
-							         TextAlignment="Center" VerticalAlignment="Top" VerticalContentAlignment="Center"
-							         KeyDown="EditTextBox_KeyDown"
-							         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum"
-							         FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
-							         Text="{Binding FlattenedLyrics.Time,
-											Converter={StaticResource LyricTimeConverter},
-											UpdateSourceTrigger=LostFocus}"
-							         IsVisible="{Binding EditingTime}">
-								<TextBox.Styles>
-									<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-										<Setter Property="Background" Value="{Binding LineFgBrush}"/>
-										<Setter Property="CornerRadius" Value="4"/>
-									</Style>
-									<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-										<Setter Property="Background" Value="{Binding LineFgBrush}"/>
-										<Setter Property="CornerRadius" Value="4"/>
-									</Style>
-								</TextBox.Styles>
-							</TextBox>
-							<!-- Add 1px bottom margin to match height with Time text -->
-							<controls:EditorButton Grid.Column="1" x:Name="AddLinkedLine" Width="30" Height="29"
-							                       Click="EditorButton_Click"
-							                       Margin="0,0,0,1"
-							                       Background="{Binding LineBgBrush}"
-							                       Icon="{StaticResource AddLinkedLineIcon}">
-								<controls:EditorButton.IsVisible>
-									<MultiBinding Converter="{x:Static BoolConverters.And}">
-										<Binding Path="Selected"/>
-										<Binding Path="!IsPlaying"/>
-									</MultiBinding>
-								</controls:EditorButton.IsVisible>
-							</controls:EditorButton>
-						</Grid>
-						<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*"
-						      HorizontalAlignment="Stretch">
-							<TextBlock Grid.Column="0" x:Name="Text" Margin="5, 0"
-							                        DoubleTapped="LineText_DoubleTapped"
-							                        Background="Transparent"
-							                        Foreground="{Binding LineFgBrush}"
-							                        LineHeight="{x:Static vm:EditorLineViewModel.InnerLineHeight}"
-							                        Opacity="{Binding TextOpacity}"
-							                        FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
-							                        Text="{Binding FlattenedLyrics.Text, UpdateSourceTrigger=LostFocus}"
-							                        TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center">
-								<TextBlock.Transitions>
-									<Transitions>
-										<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
-									</Transitions>
-								</TextBlock.Transitions>
-							</TextBlock>
-							<TextBox Grid.Column="0" x:Name="TextInput" Height="{Binding $parent.Bounds.Height}"
-							         Margin="0, 0, 4, 0"
-							         BorderThickness="0"  CornerRadius="4" 
-							         Background="{Binding FgBrush}"
-							         Foreground="{Binding BgBrush}"
-							         CaretBrush="{Binding BgBrush}"
-							         IsVisible="{Binding EditingText}"
-							         TextAlignment="Center" VerticalContentAlignment="Center"
-							         FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
-							         Text="{Binding FlattenedLyrics.Text}" TextWrapping="Wrap"
-							         KeyDown="EditTextBox_KeyDown">
-								<TextBox.Styles>
-									<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-										<Setter Property="Background" Value="{Binding FgBrush}"/>
-										<Setter Property="CornerRadius" Value="4"/>
-									</Style>
-									<Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-										<Setter Property="BorderThickness" Value="0"/>
-										<Setter Property="Background" Value="{Binding FgBrush}"/>
-										<Setter Property="CornerRadius" Value="4"/>
-									</Style>
-								</TextBox.Styles>
-							</TextBox>
-							<Border Grid.Column="0" x:Name="ActionBar"
-							        HorizontalAlignment="Right" Width="220" CornerRadius="4"
-							        IsVisible="{Binding ActionBarVisible}">
-								<Border.Background>
-									<LinearGradientBrush StartPoint="0%,100%" EndPoint="40%,100%">
-										<GradientStop Color="{Binding GradientStop1}" Offset="0"/>
-										<GradientStop Color="{Binding GradientStop2}" Offset="1"/>
-									</LinearGradientBrush>
-								</Border.Background>
-								<StackPanel Orientation="Horizontal" Spacing="4"
-								            HorizontalAlignment="Right" Margin="8, 0, 8, 2">
-									<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
-									                       Click="EditorButton_Click"
-									                       IsVisible="{Binding !IsPlaying}"
-									                       Icon="{StaticResource AddRowIcon}"/>
-									<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
-									                       Click="EditorButton_Click"
-									                       IsVisible="{Binding !IsPlaying}"
-									                       Icon="{StaticResource AppendClipboardRowIcon}"/>
-									<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
-									                       Click="EditorButton_Click"
-									                       IsVisible="{Binding !IsPlaying}"
-									                       Icon="{StaticResource DeleteRowIcon}"/>
-									<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
-									                       Click="EditorButton_Click"
-									                       IsVisible="{Binding !IsPlaying}"
-									                       Icon="{StaticResource MoveRowUpIcon}"/>
-									<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
-									                       Click="EditorButton_Click"
-									                       IsVisible="{Binding !IsPlaying}"
-									                       Icon="{StaticResource MoveRowDownIcon}"/>
-								</StackPanel>
-							</Border>
-						</Grid>
-					</Grid>
-				</Border>
+				<controls:EditorLine/>
 			</DataTemplate>
 		</ListBox.ItemTemplate>
 	</ListBox>
