@@ -14,20 +14,34 @@ public partial class EditorLine : UserControl
     private EditorLineViewModel? _viewModel;
     
     public EditorLine() => InitializeComponent();
+    
+    private double GetCalculatedLineHeight(double height)
+    {
+        // return minimum height if it's one-line
+        height -= EditorLineViewModel.LineHeight;
+        if (height <= 0)
+            return EditorLineViewModel.LineHeight;
+        
+        // calculate the line count by division
+        // subtract 0.05 to prevent value go over due to render-level issue
+        height = Math.Ceiling((height - 0.05d) / EditorLineViewModel.InnerLineHeight);
+
+        return EditorLineViewModel.LineHeight + (height * EditorLineViewModel.InnerLineHeight);
+    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        // 
+        // measure width of timestamp and text
         TimeBar.Measure(availableSize);
-        Text.Measure(new Size(availableSize.Width - TimeBar.DesiredSize.Width, double.PositiveInfinity));
+        Text.Measure(new Size(availableSize.Width - 10 - TimeBar.DesiredSize.Width, double.PositiveInfinity));
         
-        //
-        double height = Math.Max(EditorLineViewModel.LineHeight, Text.DesiredSize.Height);
+        // calculate height from initial measurement
+        double height = GetCalculatedLineHeight(Text.DesiredSize.Height);
         
-        // 
+        // measure height from calculated result
         Text.Measure(new Size(Text.DesiredSize.Width, height));
-        // 
-        //TODO: exclude size of the scroll bar
+        
+        // return final size of line
         return new Size(availableSize.Width, height);
     }
     
