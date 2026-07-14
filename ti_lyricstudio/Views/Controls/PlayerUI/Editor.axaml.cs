@@ -1,9 +1,10 @@
 using Avalonia.Controls;
 using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ti_lyricstudio.ViewModels;
@@ -17,6 +18,11 @@ public partial class Editor : UserControl
 
     // inner ScrollViewer from ListBox template
     private ScrollViewer? _scrollViewer;
+    
+    // typeface to measure text width
+    private Typeface _timeFontDef = new("Barlow Condensed");
+    private Typeface _textFontDef = new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
+
 
     public Editor()
     {
@@ -79,65 +85,106 @@ public partial class Editor : UserControl
             else
                 Dispatcher.UIThread.Invoke(UpdateScrollPosition);
         }
+        else if (e.PropertyName == nameof(EditorViewModel.Lines))
+            ResizeLine();
+
+    }
+
+    private double GetLinePos(int index)
+    {
+        // ignore when viewmodel is not initialized
+        if (_viewModel?.Lines == null) return 0;
+        
+        // calculate line position by iterating lines until index
+        double pos = 0;
+        for (int i = 0; i < index && i < _viewModel.Lines.Count; i++)
+            pos += _viewModel.Lines[i].CalculatedHeight;
+        return pos;
+    }
+
+    private int GetLineIndexByPos(double pos)
+    {
+        // ignore when viewmodel is not initialized
+        if (_viewModel?.Lines == null) return 0;
+
+        // calculate index back by iterating lines until position
+        double a = 0;
+        for (int i = 0; i < _viewModel.Lines.Count; i++)
+        {
+            if (a >= pos) return i;
+            a += _viewModel.Lines[i].CalculatedHeight;
+        }
+        
+        // return maximum index when iteration exited without return
+        return _viewModel.Lines.Count - 1;
     }
 
     private void UpdateScrollPosition()
     {
-        /*
         // ignore when viewmodel is not initialized or scroll is blocked
         if (_viewModel?.Lines == null || _viewModel.ScrollBlocked) return;
-
-        int index = Math.Max(0, _viewModel.ActiveLineIndex);
-        if (index <= _viewModel.OldIndex)
-        {
-            // backward direction
-            // check if current line is visible
-            var element = EditorView.GetVisualDescendants()
-                .OfType<ListBoxItem>()
-                .FirstOrDefault(b => b.DataContext == _viewModel.Lines[index > 0 ? index - 1 : 0]);
-            if (element != null) return;
-            
-            // get index from height calculation
-            for (double height = 0; index > 0 && height < EditorView.Bounds.Height * 0.25; index--)
-                height += _linesHeight[index];
-        }
-        else
-        {
-            // forward direction
-            // check if current line is visible
-            var element = EditorView.GetVisualDescendants()
-                .OfType<ListBoxItem>()
-                .FirstOrDefault(b => b.DataContext == _viewModel.Lines[index + 1 < _linesHeight.Length ? index + 1 : _linesHeight.Length - 1]);
-            if (element != null) return;
-            
-            // get index from height calculation
-            if (index > 0) index -= 1;
-            for (double height = 0; index < _linesHeight.Length && height < EditorView.Bounds.Height * 0.75; index++)
-                height += _linesHeight[index];
-            index--;
-        }
         
-        // scroll into active line
-        // workaround: ScrollIntoView does not support transition, so it needs some workaround. Full flow:
-        //   call `ScrollIntoView` first, store offset, disable transition,
-        //   restore previous position, re-enable transition, and set offset
+        // ignore when scrollViewer is not assigned
         if (_scrollViewer == null) return;
+
+        // define variable for line visibility detection
+        int firstLine = GetLineIndexByPos(_scrollViewer.Offset.Y);
+        int lastLine = GetLineIndexByPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
         
-        // set scroll position into current index
-        Vector oldScrollOffset = _scrollViewer.Offset;
-        EditorView.ScrollIntoView(index);
-        
-        // store new position and current transition
-        Vector scrollOffset = _scrollViewer.Offset;
-        var transition = _scrollViewer.Transitions;
-    
-        // disable animation temporarily and reset scroll Offset
-        _scrollViewer.Transitions = null;
-        _scrollViewer.Offset = oldScrollOffset;
-        _scrollViewer.Transitions = transition;
-    
-        // set new scroll position
-        _scrollViewer.Offset = scrollOffset;
-        */
+        Console.WriteLine($"firstLine: {firstLine}, lastLine: {lastLine}, currentLine: {_viewModel.ActiveLineIndex}");  //debug
+        Console.WriteLine($"Scroll Y: {_scrollViewer.Offset.Y}, Viewport Height: {_scrollViewer.Viewport.Height}");  //debug
+
+        // check if active line is visible
+        if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
+
+        // scroll to new position
+        double newPos = GetLinePos(Math.Max(0, _viewModel.ActiveLineIndex - 3));
+        _scrollViewer.Offset = new Vector(0, newPos);
+        Console.WriteLine($"Scrolled to {newPos}");  //debug
     }
+    
+    private void ResizeLine()
+    {
+        // ignore when workspace is not ready
+        if (_viewModel?.Lines == null || _scrollViewer == null) return;
+
+        foreach (var line in _viewModel.Lines)
+        {
+            // get text width from current content
+            TextLayout timeMeasure = new(
+                line.FlattenedLyrics.Time.ToString(),
+                _timeFontDef,
+                [ new FontFeature { Tag = "tnum" } ],
+                EditorLineViewModel.FontSize,
+                Brushes.Black
+            );
+            
+            // calculate maximum width
+            double maxWidth = _scrollViewer.Viewport.Width
+                              - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 24)
+                              - 60;  // 30 (Button) + 10 (ColumnSpacing) + 10 (ListBoxItem margin) + 10 (Text margin)
+
+            // create TextLayout to measure height
+            TextLayout textMeasure = new(
+                line.FlattenedLyrics.Text,
+                _textFontDef,
+                EditorLineViewModel.FontSize,
+                Brushes.Black,
+                textWrapping: TextWrapping.Wrap,
+                maxWidth: maxWidth
+            );
+                
+            line.CalculatedHeight = EditorLineViewModel.CalculateLineHeight(textMeasure.Height);
+        }
+    }
+
+    private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        // ignore if viewModel is not initialized
+        if (_viewModel?.Lines == null) return;
+
+        // update line size
+        if (e.WidthChanged) ResizeLine();
+    }
+
 }

@@ -8,6 +8,8 @@
 			 DataContextChanged="Editor_DataContextChanged"
              AttachedToVisualTree="Editor_AttachedToVisualTree"
              DetachedFromVisualTree="Editor_DetachedFromVisualTree"
+             SizeChanged="Editor_SizeChanged"
+             FontFamily="{x:Static FontFamily.Default}"
              x:Class="ti_lyricstudio.Views.Controls.Editor"
 			 x:DataType="vm:EditorViewModel">
 	
@@ -32,6 +34,7 @@
 			<Setter Property="Margin" Value="0, 0, 10, 0"/>
 			<Setter Property="Focusable" Value="False"/>
 			<Setter Property="FocusAdorner" Value="{x:Null}"/>
+			<Setter Property="Height" Value="{Binding CalculatedHeight, DataType=vm:EditorLineViewModel}"/>
 		</Style>
 		
 		<Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
@@ -48,12 +51,6 @@
 	         ItemsSource="{Binding Lines}"
 	         Padding="0"
 	         SelectionMode="Single">
-		<ListBox.ItemsPanel>
-			<ItemsPanelTemplate>
-				<!-- workaround: disable virtualization which breaks automatic scroll tracking -->
-				<StackPanel/>
-			</ItemsPanelTemplate>
-		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>

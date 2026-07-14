@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
@@ -23,7 +24,24 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public static double LineHeight = AppConfig.Data.Editor.Height;
     public static double InnerLineHeight = Math.Floor(AppConfig.Data.Editor.Height * 2 / 3);
     public static double FontSize = AppConfig.Data.Editor.FontSize;
+
+    [ObservableProperty]
+    private double _calculatedHeight = LineHeight;
     
+    public static double CalculateLineHeight(double height)
+    {
+        // return minimum height if it's one-line
+        height -= LineHeight;
+        if (height <= 0)
+            return LineHeight;
+        
+        // calculate the line count by division
+        // subtract 0.05 to prevent value go over due to render-level issue
+        height = Math.Ceiling((height - 0.05d) / InnerLineHeight);
+
+        return LineHeight + (height * InnerLineHeight);
+    }
+
     // minimum width of the timestamp
     public static double TimestampMinWidth
     {
@@ -36,8 +54,6 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     }
     private static double _timestampMinWidth = AppConfig.Data.Editor.TimestampMinWidth;
     public static event EventHandler? TimestampMinWidthChanged;
-    
-
 
     // state of the current line
     [ObservableProperty]

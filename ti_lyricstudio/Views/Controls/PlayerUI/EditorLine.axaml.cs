@@ -14,20 +14,6 @@ public partial class EditorLine : UserControl
     private EditorLineViewModel? _viewModel;
     
     public EditorLine() => InitializeComponent();
-    
-    private double GetCalculatedLineHeight(double height)
-    {
-        // return minimum height if it's one-line
-        height -= EditorLineViewModel.LineHeight;
-        if (height <= 0)
-            return EditorLineViewModel.LineHeight;
-        
-        // calculate the line count by division
-        // subtract 0.05 to prevent value go over due to render-level issue
-        height = Math.Ceiling((height - 0.05d) / EditorLineViewModel.InnerLineHeight);
-
-        return EditorLineViewModel.LineHeight + (height * EditorLineViewModel.InnerLineHeight);
-    }
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -36,7 +22,7 @@ public partial class EditorLine : UserControl
         Text.Measure(new Size(availableSize.Width - 10 - TimeBar.DesiredSize.Width, double.PositiveInfinity));
         
         // calculate height from initial measurement
-        double height = GetCalculatedLineHeight(Text.DesiredSize.Height);
+        double height = EditorLineViewModel.CalculateLineHeight(Text.DesiredSize.Height);
         
         // measure height from calculated result
         Text.Measure(new Size(Text.DesiredSize.Width, height));
