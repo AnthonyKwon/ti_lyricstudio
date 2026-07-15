@@ -80,7 +80,7 @@ public class LyricFile : ObservableObject
         Lines.Clear();
 
         // initialize StreamReader
-        StreamReader fileStream = new(Path);
+        using StreamReader fileStream = new(Path);
         bool ignoreHeader = false;
         while (fileStream.Peek() != -1)  // repeat until file end
         {
@@ -152,7 +152,7 @@ public class LyricFile : ObservableObject
         }
 
         // initialise StreamWriter
-        StreamWriter writer = new(path);
+        using StreamWriter writer = new(path);
         
         // write headers into disk
         foreach (var header in Headers)
