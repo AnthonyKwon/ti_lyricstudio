@@ -27,8 +27,13 @@ public partial class Editor : UserControl
     public Editor()
     {
         InitializeComponent();
-        EditorView.TemplateApplied += (_, e) =>
-            _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
+        EditorView.TemplateApplied += EditorView_TemplateApplied;
+    }
+
+    private void EditorView_TemplateApplied(object? sender, TemplateAppliedEventArgs e)
+    {
+        // find ScrollViewer of EditorView by style
+        _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
     }
 
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)

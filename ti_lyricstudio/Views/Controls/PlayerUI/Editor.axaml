@@ -15,16 +15,15 @@
 	
 	<UserControl.Styles>
 		<Style Selector="ListBox#EditorView ScrollViewer">
-			<Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
 			<Setter Property="Transitions">
 				<Transitions>
 					<VectorTransition Property="Offset" Duration="0:0:0.2" Easing="CubicEaseOut"/>
 				</Transitions>
 			</Setter>
 		</Style>
-		<Style Selector="ListBox#EditorView ScrollViewer /template/ ScrollBar /template/ Thumb">
-			<Setter Property="Opacity" Value="0.5"/>
-			<Setter Property="Background" Value="{DynamicResource SystemBaseHighColor}"/>
+		<Style Selector="ScrollBar">
+			<Setter Property="Theme" Value="{StaticResource StyledScroll}"/>
+			<Setter Property="AllowAutoHide" Value="False"/>
 		</Style>
 		
 		<!-- Suppress ListBox default selection styling -->
@@ -50,7 +49,8 @@
 	         Background="Transparent"
 	         ItemsSource="{Binding Lines}"
 	         Padding="0"
-	         SelectionMode="Single">
+	         SelectionMode="Single"
+	         ScrollViewer.VerticalScrollBarVisibility="Auto">
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>
