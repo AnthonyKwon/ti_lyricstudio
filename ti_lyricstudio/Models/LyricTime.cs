@@ -6,57 +6,30 @@ namespace ti_lyricstudio.Models;
 /// <summary>
 /// Time position object for the lyric.
 /// </summary>
-/// <param name="minute">Minutes of the time.</param>
-/// <param name="second">Seconds of the time.</param>
-/// <param name="millisecond">Milliseconds of the time.</param>
-public partial class LyricTime(int minute, int second, int millisecond)
+/// <param name="Minute">Minutes of the time.</param>
+/// <param name="Second">Seconds of the time.</param>
+/// <param name="Millisecond">Milliseconds of the time.</param>
+public partial record struct LyricTime(int Minute, int Second, int Millisecond)
 {
     /// <summary>
     /// Minutes of the time.
     /// </summary>
-    public int Minute {
-        get => _minute;
-        set
-        {
-            _minute = value;
-            if (Empty) Empty = false;
-        }
-    }
+    public int Minute { get; } = Minute;
 
-    private int _minute = minute;
-        
     /// <summary>
     /// Seconds of the time.
     /// </summary>
-    public int Second
-    {
-        get => _second;
-        set
-        {
-            _second = value;
-            if (Empty) Empty = false;
-        }
-    }
-    private int _second = second;
-        
+    public int Second { get; } = Second;
+
     /// <summary>
     /// Milliseconds of the time.
     /// </summary>
-    public int Millisecond
-    {
-        get => _millisecond;
-        set
-        {
-            _millisecond = value;
-            if (Empty) Empty = false;
-        }
-    }
-    private int _millisecond = millisecond;
+    public int Millisecond { get; } = Millisecond;
 
     /// <summary>
     /// Total milliseconds of the time.
     /// </summary>
-    public long TotalMillisecond => (_minute * 60000) + (_second * 1000) + _millisecond;
+    public long TotalMillisecond => (Minute * 60000) + (Second * 1000) + Millisecond;
 
     /// <summary>
     /// Result for comparing two <see cref="LyricTime"/> object.
@@ -80,19 +53,12 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <summary>
     /// Gets empty <see cref="LyricTime"/> object.
     /// </summary>
-    public static LyricTime EmptyTime
-    {
-        get
-        {
-            LyricTime newTime = new(0, 0, 0) { Empty = true };
-            return newTime;
-        }
-    }
+    public static readonly LyricTime EmptyTime = new(0, 0, 0) { Empty = true };
 
     /// <summary>
     /// Checks if <see cref="LyricTime"/> object is empty.
     /// </summary>
-    public bool Empty { get; private set; }
+    public bool Empty { get; private init; }
 
     // regex to check if LRC-formatted timestamp string format is correct
     [GeneratedRegex(@"^((?<min>\d+):)?(?<sec>\d+)(\.(?<cs>\d+))?$", RegexOptions.Compiled)]
@@ -107,10 +73,6 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// <returns>Result of which side of <see cref="LyricTime"/> object is bigger.</returns>
     public static Comparator Compare(LyricTime left, LyricTime right)
     {
-        // convert both side as integer
-        long lTotal = left.Minute * 60000 + left.Second * 1000 + left.Millisecond;
-        long rTotal = right.Minute * 60000 + right.Second * 1000 + right.Millisecond;
-
         // always treat empty LyricTime as smallest
         if ((left.TotalMillisecond > right.TotalMillisecond) || (!left.Empty && right.Empty))
             return Comparator.LeftIsBigger;
@@ -144,12 +106,13 @@ public partial class LyricTime(int minute, int second, int millisecond)
         int minute, second, millisecond;
         
         // check if timestamp if matched
-        if (TimeRegex().IsMatch(time))
+        Match match = TimeRegex().Match(time);
+        if (match.Success)
         {
             // parse each section of timestamp as string
-            string rawMinString = TimeRegex().Match(time).Groups["min"].Value;
-            string rawSecString = TimeRegex().Match(time).Groups["sec"].Value;
-            string rawCsString = TimeRegex().Match(time).Groups["cs"].Value;
+            string rawMinString = match.Groups["min"].Value;
+            string rawSecString = match.Groups["sec"].Value;
+            string rawCsString = match.Groups["cs"].Value;
             
             // convert string value as number
             var rawMin = long.Parse(rawMinString);
@@ -180,11 +143,7 @@ public partial class LyricTime(int minute, int second, int millisecond)
     /// </summary>
     /// <param name="time"><see cref="String"/> to verify</param>
     /// <returns>Return true if valid, false if not.</returns>
-    public static bool Verify(string time)
-    {
-        if (TimeRegex().IsMatch(time)) return true;
-        else return false;
-    }
+    public static bool Verify(string time) => TimeRegex().IsMatch(time);
 
     /// <summary>
     /// Get time position as string.
@@ -195,6 +154,6 @@ public partial class LyricTime(int minute, int second, int millisecond)
         // return empty string if time has nothing
         if (Empty) return string.Empty;
         // return time position interpreted by LRC-time format
-        return $"{_minute:00}:{_second:00}.{_millisecond / 10:00}";
+        return $"{Minute:00}:{Second:00}.{Millisecond / 10:00}";
     }
 }
