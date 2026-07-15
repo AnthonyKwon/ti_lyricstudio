@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ti_lyricstudio.Models;
@@ -20,6 +19,8 @@ public class LyricFile : ObservableObject
     /// Boolean to check if file opened.
     /// </summary>
     public bool Opened { get; private set; }
+
+    public event EventHandler<bool> OpenStateChanged;
 
     /// <summary>
     /// Headers of the current <see cref="LyricFile"/>.
@@ -123,6 +124,7 @@ public class LyricFile : ObservableObject
         
         // set Opened state to true
         Opened = true;
+        OpenStateChanged.Invoke(this, true);
     }
 
     /// <summary>
@@ -181,5 +183,6 @@ public class LyricFile : ObservableObject
         Headers.Clear();
         Lines.Clear();
         Opened = false;
+        OpenStateChanged.Invoke(this, false);
     }
 }

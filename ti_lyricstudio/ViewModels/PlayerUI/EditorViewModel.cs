@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using ti_lyricstudio.Models;
@@ -40,7 +41,7 @@ public partial class EditorViewModel : ViewModelBase
     [ObservableProperty]
     private int _oldIndex = -1;
     
-    //
+    // property to check if scroll is blocked
     [ObservableProperty]
     private bool _scrollBlocked;
 
@@ -48,8 +49,7 @@ public partial class EditorViewModel : ViewModelBase
     {
         // register lyrics collection
         _file = file;
-        // register data updated event to lyrics collection
-        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
+        _file.OpenStateChanged += FileOpenStateChanged;
 
         // register audio player and its state change event
         _player = player;
@@ -58,7 +58,20 @@ public partial class EditorViewModel : ViewModelBase
         // register line selection changed event
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }
-        
+
+    private void FileOpenStateChanged(object? sender, bool newState)
+    {
+        if (newState)
+        {
+            // register data updated event to lyrics collection
+            _file.Lines.CollectionChanged += Lyrics_DataUpdated;
+            // trigger data update event once
+            Lyrics_DataUpdated(null, null);
+        }
+        else
+            _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
+    }
+
     public void SelectLine(EditorLineViewModel line)
     {
         // throw exception when called without actual line selection
@@ -155,7 +168,6 @@ public partial class EditorViewModel : ViewModelBase
             return;
         }
         
-        // throw exception when workspace is not loaded
         // cache the old selections by timestamp object
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
             
