@@ -26,29 +26,31 @@ public static partial class LRCHandler
     /// <see cref="LyricData"/> with empty <see cref="LyricData.Time"/> when conversion failed.</returns>
     public static object From(string line, bool ignoreHeader=false)
     {
+        var headerMatch = Header().Match(line);
+        var contentMatch = Content().Matches(line);
+        
         // check if current line is empty line or whitespace-only
-        if (!Header().IsMatch(line) && !Content().IsMatch(line)) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
+        if (!headerMatch.Success && contentMatch.Count == 0) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
         
         // check if current line is matched as header
-        if (Header().IsMatch(line))
+        if (headerMatch.Success)
         {
             // handle header as plain-text when user requested
             if (ignoreHeader) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
             
             // return header data
-            var groups = Header().Match(line).Groups;
+            var groups = headerMatch.Groups;
             return new LyricHeader(groups["type"].Value, groups["value"].Value);
         }
 
         // return text-only line when it's not valid LRC line
-        var matches = Content().Matches(line);
-        if (matches.Count == 0) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
+        if (contentMatch.Count == 0) return new LyricData { Time = [LyricTime.EmptyTime], Text = line };
         
         // lyrics data object to return
         LyricData lyric = new();
                 
         // iterate over every matches
-        foreach (Match match in matches)
+        foreach (Match match in contentMatch)
         {
             // add timestamp from matches
             foreach (Capture capture in match.Groups["time"].Captures)
