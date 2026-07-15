@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using System;
 using Avalonia;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -190,5 +191,4 @@ public partial class Editor : UserControl
         // update line size
         if (e.WidthChanged) ResizeLine();
     }
-
 }
