@@ -33,7 +33,7 @@
 					           TextAlignment="Center" VerticalAlignment="Top"
 					           FontFamily="{StaticResource BarlowCondensed}"
 					           FontFeatures="+tnum" FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
-					           Text="{Binding FlattenedLyrics.Time, Converter={StaticResource LyricTimeConverter}}">
+					           Text="{Binding Data.Time, Converter={StaticResource LyricTimeConverter}}">
 						<TextBlock.Transitions>
 							<Transitions>
 								<DoubleTransition Property="Opacity" Duration="0:0:0.1"/>
@@ -50,7 +50,7 @@
 				         KeyDown="EditTextBox_KeyDown"
 				         FontFamily="{StaticResource BarlowCondensed}" FontFeatures="+tnum"
 				         FontSize="{x:Static vm:EditorLineViewModel.FontSize}"
-				         Text="{Binding FlattenedLyrics.Time,
+				         Text="{Binding Data.Time,
 								Converter={StaticResource LyricTimeConverter},
 								UpdateSourceTrigger=LostFocus}"
 				         IsVisible="{Binding EditingTime}">
@@ -90,7 +90,7 @@
 				                        LineHeight="{x:Static vm:EditorLineViewModel.InnerLineHeight}"
 				                        Opacity="{Binding TextOpacity}"
 				                        FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
-				                        Text="{Binding FlattenedLyrics.Text, UpdateSourceTrigger=LostFocus}"
+				                        Text="{Binding Data.Text, UpdateSourceTrigger=LostFocus}"
 				                        TextWrapping="Wrap" VerticalAlignment="Center" TextAlignment="Center">
 					<TextBlock.Transitions>
 						<Transitions>
@@ -108,7 +108,7 @@
 				         TextAlignment="Center" VerticalContentAlignment="Center"
 				         LineHeight="{x:Static vm:EditorLineViewModel.InnerLineHeight}"
 				         FontSize="{x:Static vm:EditorLineViewModel.FontSize}" FontWeight="Medium"
-				         Text="{Binding FlattenedLyrics.Text}" TextWrapping="Wrap"
+				         Text="{Binding Data.Text}" TextWrapping="Wrap"
 				         KeyDown="EditTextBox_KeyDown">
 					<TextBox.Styles>
 						<Style Selector="TextBox:focus /template/ Border#PART_BorderElement">

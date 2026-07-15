@@ -151,7 +151,7 @@ public partial class Editor : UserControl
         {
             // get text width from current content
             TextLayout timeMeasure = new(
-                line.FlattenedLyrics.Time.ToString(),
+                line.Data.Time.ToString(),
                 _timeFontDef,
                 [ new FontFeature { Tag = "tnum" } ],
                 EditorLineViewModel.FontSize,
@@ -165,7 +165,7 @@ public partial class Editor : UserControl
 
             // create TextLayout to measure height
             TextLayout textMeasure = new(
-                line.FlattenedLyrics.Text,
+                line.Data.Text,
                 _textFontDef,
                 EditorLineViewModel.FontSize,
                 Brushes.Black,

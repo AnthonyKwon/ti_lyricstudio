@@ -15,7 +15,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     
     // flattened lyrics object to be used in UI
     [ObservableProperty]
-    private FlattenedLyricData _flattenedLyrics;
+    private FlattenedLyricData _data;
     
     // width of the action bar
     public bool ActionBarVisible => Parent.PlayerState != PlayerState.Playing && Selected;
@@ -148,9 +148,10 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     /// <param name="sender"><see cref="EditorViewModel"/> object initiated this creation.</param>
     /// <param name="time"><see cref="LyricTime"/> object of the current line</param>
     /// <param name="text">Text of the current line</param>
-    /// <param name="actualIndex">Actual index of the current line</param>
+    /// <param name="origin">Original index of the current line</param>
     /// <param name="linked">Current line is linked to another line</param>
-    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int actualIndex, bool linked, int linkIndex)
+    /// <param name="linkIndex">Index of the currently linked timestamp</param>
+    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int origin, bool linked, int linkIndex)
     {
         // set parent editor to provided one
         Parent = sender;
@@ -160,7 +161,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         Parent.PropertyChanged += OnPlayerStateChanged;
         
         // create flattened lyric from provided data
-        FlattenedLyrics = new(time, text, actualIndex, linked, linkIndex);
+        Data = new(time, text, origin, linked, linkIndex);
     }
 
     public void Dispose()
