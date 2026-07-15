@@ -112,18 +112,11 @@ public partial class LyricTime(int minute, int second, int millisecond)
         long rTotal = right.Minute * 60000 + right.Second * 1000 + right.Millisecond;
 
         // always treat empty LyricTime as smallest
-        if ((lTotal > rTotal) || (!left.Empty && right.Empty))
-        {
+        if ((left.TotalMillisecond > right.TotalMillisecond) || (!left.Empty && right.Empty))
             return Comparator.LeftIsBigger;
-        }
-        else if (lTotal < rTotal || (left.Empty && !right.Empty))
-        {
+        if (left.TotalMillisecond < right.TotalMillisecond || (left.Empty && !right.Empty))
             return Comparator.RightIsBigger;
-        }
-        else
-        {
-            return Comparator.BothAreSame;
-        }
+        return Comparator.BothAreSame;
     }
 
     /// <summary>
