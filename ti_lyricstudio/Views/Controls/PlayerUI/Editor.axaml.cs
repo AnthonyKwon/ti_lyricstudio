@@ -28,12 +28,7 @@ public partial class Editor : UserControl
     {
         InitializeComponent();
         EditorView.TemplateApplied += (_, e) =>
-        {
             _scrollViewer = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
-            // workaround: move scroll to 1 on startup
-            // ScrollViewer does not respond to updates until it scrolls once to valid value
-            if (_scrollViewer != null) _scrollViewer.Offset = new Vector(0, 1);
-        };
     }
 
     private void Editor_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -130,17 +125,21 @@ public partial class Editor : UserControl
         // define variable for line visibility detection
         int firstLine = GetLineIndexByPos(_scrollViewer.Offset.Y);
         int lastLine = GetLineIndexByPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
-        
-        Console.WriteLine($"firstLine: {firstLine}, lastLine: {lastLine}, currentLine: {_viewModel.ActiveLineIndex}");  //debug
-        Console.WriteLine($"Scroll Y: {_scrollViewer.Offset.Y}, Viewport Height: {_scrollViewer.Viewport.Height}");  //debug
 
         // check if active line is visible
         if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
+        
+        // get new position to scroll
+        double maxPos = _scrollViewer.ScrollBarMaximum.Y;
+        double newPos = Math.Min(GetLinePos(Math.Max(0, _viewModel.ActiveLineIndex - 3)), maxPos);
 
+        // don't scroll if current position is same as new position
+        if (_scrollViewer.Offset.Y - newPos == 0) return;
+        
         // scroll to new position
-        double newPos = GetLinePos(Math.Max(0, _viewModel.ActiveLineIndex - 3));
+        // workaround: re-assign the current value so scrollViewer aware of it
+        _scrollViewer.Offset = _scrollViewer.Offset;
         _scrollViewer.Offset = new Vector(0, newPos);
-        Console.WriteLine($"Scrolled to {newPos}");  //debug
     }
     
     private void ResizeLine()
