@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace ti_lyricstudio.Models;
 
 public class AppConfig
@@ -20,4 +22,27 @@ public class AppConfig
         public double TimestampMinWidth  { get; set; } = 95d;
     }
     public EditorConfig Editor = new();
+
+    private static string file = "config.json";
+    
+    /// <summary>
+    /// Load configuration from file.
+    /// </summary>
+    public static void Load()
+    {
+        // ignore if file does not exists
+        if (!System.IO.File.Exists(file)) return;
+        
+        // load config from file
+        Data = JsonSerializer.Deserialize<AppConfig>(System.IO.File.ReadAllText(file)) ?? new();
+    }
+
+    /// <summary>
+    /// Save configuration to file.
+    /// </summary>
+    public static void Save()
+    {
+        string jsonData = JsonSerializer.Serialize(Data);
+        System.IO.File.WriteAllText(file, jsonData);
+    }
 }

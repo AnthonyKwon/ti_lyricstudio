@@ -39,6 +39,10 @@ public partial class EditorViewModel : ViewModelBase
     private int _activeLineIndex = -1;
     [ObservableProperty]
     private int _oldIndex = -1;
+    
+    //
+    [ObservableProperty]
+    private bool _scrollBlocked;
 
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {
@@ -138,6 +142,19 @@ public partial class EditorViewModel : ViewModelBase
 
     private void Lyrics_DataUpdated(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
+        // update linked line when update event is sent from linked line
+        if (sender is EditorLineViewModel updatedLine)
+        {
+            // do nothing if line is not linked
+            if (!updatedLine.FlattenedLyrics.Linked) return;
+            
+            foreach (var l in Lines.Where(l =>
+                         l.FlattenedLyrics.Line == updatedLine.FlattenedLyrics.Line && l != updatedLine))
+                l.FlattenedLyrics.Text = updatedLine.FlattenedLyrics.Text;
+
+            return;
+        }
+        
         // throw exception when workspace is not loaded
         // cache the old selections by timestamp object
         var oldSelections = SelectedLines.Select(l => l.FlattenedLyrics.Time).ToList();
@@ -258,11 +275,10 @@ public partial class EditorViewModel : ViewModelBase
 
             // change the current line state back to select mode
             line.LineState = EditorLineState.Selected;
+            
+            // send update event of the current line
+            Lyrics_DataUpdated(line, null);
         }
-
-        // rebuild the flattened data
-        // this is required to synchronise linked lines
-        Lyrics_DataUpdated(this, null);
     }
 
     // set time of current row

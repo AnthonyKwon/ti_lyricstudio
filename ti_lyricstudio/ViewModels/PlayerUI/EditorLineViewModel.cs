@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
@@ -10,20 +11,37 @@ namespace ti_lyricstudio.ViewModels;
 public partial class EditorLineViewModel: ViewModelBase, IDisposable
 {
     // parent editor that created this line
-    private readonly EditorViewModel _editor;
+    public readonly EditorViewModel Parent;
     
     // flattened lyrics object to be used in UI
     [ObservableProperty]
     private FlattenedLyricData _flattenedLyrics;
     
     // width of the action bar
-    public bool ActionBarVisible => _editor.PlayerState != PlayerState.Playing && Selected;
+    public bool ActionBarVisible => Parent.PlayerState != PlayerState.Playing && Selected;
     
     // height of each line and text
     public static double LineHeight = AppConfig.Data.Editor.Height;
     public static double InnerLineHeight = Math.Floor(AppConfig.Data.Editor.Height * 2 / 3);
     public static double FontSize = AppConfig.Data.Editor.FontSize;
+
+    [ObservableProperty]
+    private double _calculatedHeight = LineHeight;
     
+    public static double CalculateLineHeight(double height)
+    {
+        // return minimum height if it's one-line
+        height -= LineHeight;
+        if (height <= 0)
+            return LineHeight;
+        
+        // calculate the line count by division
+        // subtract 0.05 to prevent value go over due to render-level issue
+        height = Math.Ceiling((height - 0.05d) / InnerLineHeight);
+
+        return LineHeight + (height * InnerLineHeight);
+    }
+
     // minimum width of the timestamp
     public static double TimestampMinWidth
     {
@@ -36,10 +54,6 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     }
     private static double _timestampMinWidth = AppConfig.Data.Editor.TimestampMinWidth;
     public static event EventHandler? TimestampMinWidthChanged;
-    
-    // height of current line
-    [ObservableProperty]
-    private double _currentHeight;
 
     // state of the current line
     [ObservableProperty]
@@ -76,11 +90,11 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public double TextOpacity => Active ? 1d : 0.4d;
     
     //
-    public bool IsPlaying => _editor.PlayerState == PlayerState.Playing;
+    public bool IsPlaying => Parent.PlayerState == PlayerState.Playing;
 
     //
-    public bool IsNotStopped => _editor.PlayerState != PlayerState.Stopped &&
-                                _editor.PlayerState != PlayerState.Nothing;
+    public bool IsNotStopped => Parent.PlayerState != PlayerState.Stopped &&
+                                Parent.PlayerState != PlayerState.Nothing;
     
     // events to subscribe state changes
     partial void OnActiveChanged(bool value)
@@ -120,7 +134,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     
     private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(_editor.PlayerState)) return;
+        if (e.PropertyName != nameof(Parent.PlayerState)) return;
         OnPropertyChanged(nameof(ActionBarVisible));
         OnPropertyChanged(nameof(IsPlaying));
         OnPropertyChanged(nameof(IsNotStopped));
@@ -139,11 +153,11 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int actualIndex, bool linked, int linkIndex)
     {
         // set parent editor to provided one
-        _editor = sender;
+        Parent = sender;
         
         // subscribe property change event
         PropertyChanged += OnColorChanged;
-        _editor.PropertyChanged += OnPlayerStateChanged;
+        Parent.PropertyChanged += OnPlayerStateChanged;
         
         // create flattened lyric from provided data
         FlattenedLyrics = new(time, text, actualIndex, linked, linkIndex);
@@ -151,7 +165,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
 
     public void Dispose()
     {
-        _editor.PropertyChanged -= OnPlayerStateChanged;
+        Parent.PropertyChanged -= OnPlayerStateChanged;
         GC.SuppressFinalize(this);
     }
 }
