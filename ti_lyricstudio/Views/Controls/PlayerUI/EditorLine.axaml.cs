@@ -19,7 +19,11 @@ public partial class EditorLine : UserControl
     {
         // measure width of timestamp and text
         TimeBar.Measure(availableSize);
-        Text.Measure(new Size(availableSize.Width - 10 - TimeBar.DesiredSize.Width, double.PositiveInfinity));
+        
+        double textWidth = double.IsInfinity(availableSize.Width)
+            ? double.PositiveInfinity
+            : Math.Max(0, availableSize.Width - 10 - TimeBar.DesiredSize.Width);
+        Text.Measure(new Size(textWidth, double.PositiveInfinity));
         
         // calculate height from initial measurement
         double height = EditorLineViewModel.CalculateLineHeight(Text.DesiredSize.Height);
@@ -27,8 +31,13 @@ public partial class EditorLine : UserControl
         // measure height from calculated result
         Text.Measure(new Size(Text.DesiredSize.Width, height));
         
+        // get width from leftover size (calculate if invalid)
+        double width = double.IsInfinity(availableSize.Width)
+            ? TimeBar.DesiredSize.Width + 10 + Text.DesiredSize.Width
+            : availableSize.Width;
+        
         // return final size of line
-        return new Size(availableSize.Width, height);
+        return new Size(width, height);
     }
     
     private void EditorLine_DataContextChanged(object? sender, EventArgs e)

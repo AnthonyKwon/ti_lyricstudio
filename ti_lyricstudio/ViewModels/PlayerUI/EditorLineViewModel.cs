@@ -30,6 +30,9 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     
     public static double CalculateLineHeight(double height)
     {
+        // return minimum height if line is not correctly measured yet
+        if (double.IsNaN(height) || double.IsInfinity(height)) return LineHeight;
+        
         // return minimum height if it's one-line
         height -= LineHeight;
         if (height <= 0)
