@@ -139,7 +139,7 @@ namespace ti_lyricstudio.ViewModels
             if (File.Exists(lrcPath))
             {
                 // load the file
-                file.Open();
+                file.Open(lrcPath);
             } else
             {
                 // create empty data for new lyrics file
@@ -179,7 +179,7 @@ namespace ti_lyricstudio.ViewModels
             file = new(lrcPath);
 
             // load the file
-            file.Open();
+            file.Open(lrcPath);
 
             // get max size of the time column
             timeColumnMaxSize = file.Lines.Max(l => l.Time.Count);

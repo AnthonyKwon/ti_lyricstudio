@@ -64,17 +64,41 @@ public class LyricFile : ObservableObject
     }
 
     /// <summary>
+    /// Create new empty file.
+    /// </summary>
+    public void New(string path)
+    {
+        // set path as user provided one
+        Path = path;
+        
+        // clear previous data
+        Headers.Clear();
+        Lines.Clear();
+        
+        // create dummy data for new file
+        LyricTime emptyTime = new(0, 0, 0);
+        LyricData emptyData = new();
+        emptyData.Time.Add(emptyTime);
+        emptyData.Text = "Start typing your lyrics here!";
+
+        // bind dummy data to first line
+        Lines.Add(emptyData);
+        
+        // set Opened state to true
+        Opened = true;
+        OpenStateChanged.Invoke(this, true);
+    }
+
+    /// <summary>
     /// Open and create <see cref="LyricFile"/> from file.
     /// </summary>
     /// <param name="path">Path of the lyrics file to open.</param>
-    /// <returns>List of the lyrics' data.</returns>
-    public void Open(string path = "")
+    public void Open(string path)
     {
         // set path when user provided valid one
-        if (path != "" && File.Exists(path)) Path = path;
-        
+        if (File.Exists(path)) Path = path;
         // throw exception if file not found on disk
-        if (!File.Exists(Path)) { throw new FileNotFoundException(); }
+        else throw new FileNotFoundException();
         
         // clear previous data
         Headers.Clear();

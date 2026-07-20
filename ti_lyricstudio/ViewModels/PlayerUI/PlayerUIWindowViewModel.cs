@@ -96,27 +96,17 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
     // check if current workspace is modified and open file dialog
     public async Task OpenFile(string audioPath)
     {
+        // close file first if already opened
+        if (Opened) _file.Close(); 
+        
         // generated lrc file path based on the audio file path
         string lrcPath = Path.ChangeExtension(audioPath, ".lrc");
 
         // check if lrc file exists
         if (File.Exists(lrcPath))
-        {
-            // load the file
             _file.Open(lrcPath);
-        }
         else
-        {
-            // create empty data for new lyrics file
-            LyricTime emptyTime = new(0, 0, 0);
-            LyricData emptyData = new();
-            emptyData.Time.Add(emptyTime);
-            emptyData.Text = "Start typing your lyrics here!";
-
-            // bind empty data to new list
-            if (Opened) _file.Close(); 
-            _file.Lines.Add(emptyData);
-        }
+            _file.New(lrcPath);
             
         try
         {
@@ -129,8 +119,8 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
             // wait for the audio file to opened and player is ready
             // workaround: rarely, this might take at least 1~2 minutes because of VLC initialization.
             //             set timeout long enough to user don't get timed out because of this.
-            for (int i = 0; i < 120 && _player.State == PlayerState.Nothing; i++)
-                await Task.Delay(500);
+            for (int i = 0; i < 60 && _player.State == PlayerState.Nothing; i++)
+                await Task.Delay(1000);
                 
             // check if audio player is ready
             if (_player.State == PlayerState.Nothing)
