@@ -108,29 +108,27 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         else
             _file.New(lrcPath);
             
-        try
+        // start the task to open the audio file
+        _ = Task.Run(() => _player.Open(audioPath))
+            .ContinueWith(async t =>
+            {
+                if (!t.IsFaulted) return;
+                // show message about AudioPlayer exception
+                const string audioFailMsg = "Error occured while opening audio. Player will be disabled.";
+                await Console.Error.WriteLineAsync($"{audioFailMsg}\nStack trace:\n{t.Exception.Message}");
+                IMsBox<ButtonResult> box = MessageBoxManager.GetMessageBoxStandard("Failed to load audio.", audioFailMsg);
+                await box.ShowAsync();
+            });
+        
+        // wait for the audio file to opened and player is ready
+        for (int i = 0; i < 15 && _player.State == PlayerState.Nothing; i++)
+            await Task.Delay(1000);
+        
+        // check if audio player is ready
+        if (_player.State == PlayerState.Nothing)
         {
-            //TODO: show static loading screen
-            //      (animated loading is not viable due to VLC initialization freeze)
-                
-            // start the task to open the audio file
-            Task.Run(() => _player.Open(audioPath));
-                
-            // wait for the audio file to opened and player is ready
-            // workaround: rarely, this might take at least 1~2 minutes because of VLC initialization.
-            //             set timeout long enough to user don't get timed out because of this.
-            for (int i = 0; i < 60 && _player.State == PlayerState.Nothing; i++)
-                await Task.Delay(1000);
-                
-            // check if audio player is ready
-            if (_player.State == PlayerState.Nothing)
-                throw new FileLoadException("File Open operation timed out.", audioPath);
-        }
-        catch (Exception ex)
-        {
-            // continue without audio opened
-            string audioFailMsg = "Error occured while opening audio. Player will be disabled.";
-            Console.WriteLine($"{audioFailMsg} Details:\n{ex.Message}");
+            const string audioFailMsg = "File Open operation timed out. Player will be disabled.";
+            await Console.Error.WriteLineAsync(audioFailMsg);
             IMsBox<ButtonResult> box = MessageBoxManager.GetMessageBoxStandard("Failed to load audio.", audioFailMsg);
             await box.ShowAsync();
         }
