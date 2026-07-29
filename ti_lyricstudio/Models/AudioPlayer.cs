@@ -16,7 +16,7 @@ public class AudioPlayer
             "--no-video",  // disable video output, (saves some processing power)
             "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
             "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={Cacheize}",  // set VLC caching size to specified value
+            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
             $"--network-caching={CacheSize}",  // set VLC caching size to specified value
             "--clock-jitter=0",  // tighten jitter tolerance of the player
             "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
