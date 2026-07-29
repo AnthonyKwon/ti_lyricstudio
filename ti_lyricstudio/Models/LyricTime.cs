@@ -115,17 +115,18 @@ public partial record struct LyricTime(int Minute, int Second, int Millisecond)
             string rawCsString = match.Groups["cs"].Value;
             
             // convert string value as number
-            var rawMin = long.Parse(rawMinString);
-            var rawSec = long.Parse(rawSecString);
+            var result = int.TryParse(rawMinString, out var rawMin);
+            result &= int.TryParse(rawSecString, out var rawSec);
+            result &= int.TryParse(rawCsString, out var rawMs);
             int rawMsDigit = rawCsString.Length < 3 ? rawCsString.Length : 3;
-            var rawMs = long.Parse(rawCsString) * (long)Math.Pow(10, 3 - rawMsDigit);
+            rawMs *= (int) Math.Pow(10, 3 - rawMsDigit);
             
             // merge every parsed raw number into centisecond-based total timestamp
             // sub-10ms accuracy is purged intentionally in this stage
             long totalTimestamp = (rawMin * 6000) + (rawSec) * 100 + (rawMs / 10);
             
             // calculate corrected timestamp for foolproof
-            minute = totalTimestamp / 6000 < Math.Pow(10, 4) ? (int)(totalTimestamp / 6000 % Math.Pow(10, 4)) : 9999;
+            minute = totalTimestamp / 6000d < Math.Pow(10, 4) ? (int)(totalTimestamp / 6000d % Math.Pow(10, 4)) : 9999;
             second = (int)(totalTimestamp / 100 % 60);
             millisecond = (int)(totalTimestamp % 100 * 10);
         }
