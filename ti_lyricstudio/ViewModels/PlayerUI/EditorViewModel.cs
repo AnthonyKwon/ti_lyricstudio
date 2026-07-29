@@ -272,12 +272,8 @@ public partial class EditorViewModel : ViewModelBase
             switch (line.EditTarget)
             {
                 case EditorEditTarget.Time:
-                    int timestampIndex = 0;
-                    for (int i = Lines.IndexOf(line) - 1; i >= 0 && Lines[i].Data.Origin == index; i++)
-                        timestampIndex++;
-
                     // update the text of the current line
-                    _file.Lines[index].Time[timestampIndex] = line.Data.Time;
+                    _file.Lines[index].Time[line.Data.LinkIndex] = line.Data.Time;
                     break;
                 case EditorEditTarget.Text:
                     // update the text of the current line
