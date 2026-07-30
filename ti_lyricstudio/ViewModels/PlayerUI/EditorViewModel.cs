@@ -108,13 +108,13 @@ public partial class EditorViewModel : ViewModelBase
         // to avoid intermediate false→true flicker on selected lines
         if (PlayerState is PlayerState.Stopped or PlayerState.Nothing)
         {
-            HashSet<int> activeLineNumbers = [];
+            HashSet<Guid> activeLines = [];
             foreach (var line in SelectedLines)
-                activeLineNumbers.Add(line.Data.Origin);
+                activeLines.Add(line.Data.Guid);
 
             bool noneSelected = SelectedLines.Count == 0;
             foreach (var line in Lines)
-                line.Active = noneSelected || activeLineNumbers.Contains(line.Data.Origin);
+                line.Active = noneSelected || activeLines.Contains(line.Data.Guid);
         }
 
         // mark chosen lines as selected
@@ -163,7 +163,7 @@ public partial class EditorViewModel : ViewModelBase
             if (!updatedLine.Data.Linked) return;
             
             foreach (var l in Lines.Where(l =>
-                         l.Data.Origin == updatedLine.Data.Origin && l != updatedLine))
+                         l.Data.Guid == updatedLine.Data.Guid && l != updatedLine))
                 l.Data.Text = updatedLine.Data.Text;
 
             return;
@@ -180,7 +180,7 @@ public partial class EditorViewModel : ViewModelBase
         Lines.Clear();
         IEnumerable<EditorLineViewModel> linqFlatten = from l in _file.Lines
             from t in l.Time
-            select new EditorLineViewModel(this, t, l.Text, _file.Lines.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
+            select new EditorLineViewModel(this, t, l.Text, l.Guid, l.Time.Count > 1, l.Time.IndexOf(t));
         Lines = new(linqFlatten);
         
         // re-sync selection with newly flattened object
@@ -268,7 +268,10 @@ public partial class EditorViewModel : ViewModelBase
         foreach (var line in SelectedLines)
         {
             // find index for LyricData and FlattenedLyricData
-            int index = line.Data.Origin;
+            int index = _file.Lines
+                .Select((l, idx) => (l, idx))
+                .First(d => d.l.Guid == line.Data.ParentGuid)
+                .idx;
 
             switch (line.EditTarget)
             {
@@ -308,12 +311,15 @@ public partial class EditorViewModel : ViewModelBase
 
         // get index of previous timestamp
         var line = SelectedLines.First();
-        int index = line.Data.Origin;
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx;
         int timestampIndex = line.Data.LinkIndex;
         
         // change timestamp of target line to new one
         line.Data.Time = newTime;
-        _file.Lines[line.Data.Origin].Time[timestampIndex] = newTime;
+        _file.Lines[index].Time[timestampIndex] = newTime;
         
         // move focus to next line
         int nextLineIndex = index + 1 < Lines.Count - 1 ? index + 1 : Lines.Count - 1;
@@ -327,6 +333,12 @@ public partial class EditorViewModel : ViewModelBase
         // create new LyricTime object to insert
         LyricTime newTime = LyricTime.From(line.Data.Time.TotalMillisecond);
 
+        // get unflattened index of current line
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx;
+
         // check if current line is not linked line
         if (!line.Data.Linked)
         {
@@ -334,23 +346,24 @@ public partial class EditorViewModel : ViewModelBase
             LyricData newData = new();
             newData.Time.Add(newTime);
 
-            // get unflattened index of current line
-            int index = line.Data.Origin;
-
             // insert row to LyricData collection
             _file.Lines.Insert(index + 1, newData);
             return;
         }
         
         // insert timestamp instead for linked line
-        _file.Lines[line.Data.Origin].Time.Insert(line.Data.LinkIndex + 1, newTime);
+        
+        _file.Lines[index].Time.Insert(line.Data.LinkIndex + 1, newTime);
         Lyrics_DataUpdated(this, null);
     }
 
     public void AppendRowFromClipboard(EditorLineViewModel line, string rawData)
     {
         // get index of first inserted line
-        int index = line.Data.Origin + 1;
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx + 1;
         
         // split raw data by line break
         string[] rawDataSplit = rawData.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
@@ -391,21 +404,23 @@ public partial class EditorViewModel : ViewModelBase
             ActiveLineIndex -= 1;
             _oldIndex -= 1;
         }
+
+        // get unflattened index of current line
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx;
         
         // check if current line is not linked line
         if (!line.Data.Linked)
         {
-            // get unflattened index of current line
-            int index = line.Data.Origin;
-
             // remove row from LyricData collection
             _file.Lines.RemoveAt(index);
-
             return;
         }
         
         // remove current timestamp instead for linked line
-        _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
+        _file.Lines[index].Time.RemoveAt(line.Data.LinkIndex);
         Lyrics_DataUpdated(this, null);
     }
     
@@ -418,11 +433,17 @@ public partial class EditorViewModel : ViewModelBase
         // block operation when trying to get over the boundary
         if (Lines.IndexOf(line) - delta < 0) return;
         
+        // get unflattened index of current line
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx;
+        
         // check if current line is not linked line
         if (!line.Data.Linked)
         {
             // get unflattened index of current line
-            int oldIndex = line.Data.Origin;
+            int oldIndex = index;
             int newIndex = oldIndex - delta > 0 ? oldIndex - delta : 0;
 
             // move row to new index
@@ -439,17 +460,17 @@ public partial class EditorViewModel : ViewModelBase
             data.Text = line.Data.Text;
             
             // unlink line from current one
-            _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
+            _file.Lines[index].Time.RemoveAt(line.Data.LinkIndex);
             
             // add unlinked line to target location
-            _file.Lines.Insert(line.Data.Origin - 1, data);
+            _file.Lines.Insert(index - 1, data);
             return;
         }
         
         // move inside the timestamp
         int oldLinkIndex = line.Data.LinkIndex;
         int newLinkIndex = line.Data.LinkIndex - delta;
-        _file.Lines[line.Data.Origin].Time.Move(oldLinkIndex, newLinkIndex);
+        _file.Lines[index].Time.Move(oldLinkIndex, newLinkIndex);
         Lyrics_DataUpdated(this, null);
     }
     
@@ -461,12 +482,18 @@ public partial class EditorViewModel : ViewModelBase
         
         // block operation when trying to get over the boundary
         if (Lines.IndexOf(line) + delta > Lines.Count - 1) return;
+
+        // get unflattened index of current line
+        int index = _file.Lines
+            .Select((l, idx) => (l, idx))
+            .First(d => d.l.Guid == line.Data.ParentGuid)
+            .idx;
         
         // check if current line is not linked line
         if (!line.Data.Linked)
         {
             // get unflattened index of current line
-            int oldIndex = line.Data.Origin;
+            int oldIndex = index;
             int newIndex = oldIndex + delta < Lines.Count - 1 ? oldIndex + delta : Lines.Count - 1;
 
             // move row to new index
@@ -475,7 +502,7 @@ public partial class EditorViewModel : ViewModelBase
         }
 
         // check if user trying to move outside linked line
-        if (line.Data.LinkIndex + delta > _file.Lines[line.Data.Origin].Time.Count - 1)
+        if (line.Data.LinkIndex + delta > _file.Lines[index].Time.Count - 1)
         {
             // create separate line to unlink
             LyricData data = new();
@@ -483,17 +510,17 @@ public partial class EditorViewModel : ViewModelBase
             data.Text = line.Data.Text;
             
             // unlink line from current one
-            _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
+            _file.Lines[index].Time.RemoveAt(line.Data.LinkIndex);
             
             // add unlinked line to target location
-            _file.Lines.Insert(line.Data.Origin + 1, data);
+            _file.Lines.Insert(index + 1, data);
             return;
         }
         
         // move inside the timestamp
         int oldLinkIndex = line.Data.LinkIndex;
         int newLinkIndex = line.Data.LinkIndex + delta;
-        _file.Lines[line.Data.Origin].Time.Move(oldLinkIndex, newLinkIndex);
+        _file.Lines[index].Time.Move(oldLinkIndex, newLinkIndex);
         Lyrics_DataUpdated(this, null);
     }
 }

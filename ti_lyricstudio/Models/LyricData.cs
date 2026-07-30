@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -11,7 +13,12 @@ namespace ti_lyricstudio.Models;
 public class LyricData : ObservableObject
 {
     private ObservableCollection<LyricTime>? _time;  // list of the time of current lyric
-    private string _text = string.Empty;  // text of the current lyric
+    private string _text;  // text of the current lyric
+
+    /// <summary>
+    /// Unique identifier of the current line.
+    /// </summary>
+    public Guid Guid { get; init; }
 
     /// <summary>
     /// Text of the lyric. (as <see cref="string"/>)
@@ -35,6 +42,19 @@ public class LyricData : ObservableObject
 
             SetProperty(ref _time, value);
         }
+    }
+
+    public LyricData()
+    {
+        _text = string.Empty;
+        Guid = Guid.NewGuid();
+    }
+
+    public LyricData(ObservableCollection<LyricTime> time, string text, Guid guid)
+    {
+        _time = time;
+        _text = text;
+        Guid = guid;
     }
 
     /// <summary>
@@ -63,5 +83,29 @@ public class LyricData : ObservableObject
 
         // return final string
         return sb.ToString();
+    }
+    
+    /// <inheritdoc/>
+    public override bool Equals(object? obj)
+    {
+        if (obj is not LyricData other) return false;
+        // compare data of two lines
+        return Guid == other.Guid;
+    }
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Guid.GetHashCode();
+    
+    /// <summary>
+    /// Create new flattened object of <see cref="LyricData"/>.
+    /// </summary>
+    /// <param name="line"><see cref="LyricData"/> collection to flatten</param>
+    /// <returns><see cref="FlattenedLyricData"/> collection representation of <see cref="LyricData"/></returns>
+    public static ObservableCollection<FlattenedLyricData> Flat(ObservableCollection<LyricData> line)
+    {
+        var linq = from l in line
+            from t in l.Time
+            select new FlattenedLyricData(t, l.Text, l.Guid, l.Time.Count > 1, l.Time.IndexOf(t));
+        return new(linq);
     }
 }

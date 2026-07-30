@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Media;
-using Avalonia.Media.TextFormatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
@@ -148,13 +147,14 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     /// <summary>
     /// Create new EditorLineViewModel object with <see cref="FlattenedLyricData"/>.
     /// </summary>
-    /// <param name="sender"><see cref="EditorViewModel"/> object initiated this creation.</param>
+    /// <param name="sender"><see cref="EditorViewModel"/>object initiated this creation</param>
     /// <param name="time"><see cref="LyricTime"/> object of the current line</param>
     /// <param name="text">Text of the current line</param>
-    /// <param name="origin">Original index of the current line</param>
+    /// <param name="parentGuid">Unique identifier of the original line</param>
     /// <param name="linked">Current line is linked to another line</param>
     /// <param name="linkIndex">Index of the currently linked timestamp</param>
-    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, int origin, bool linked, int linkIndex)
+    /// <param name="guid">Unique identifier of the current line</param>
+    public EditorLineViewModel(EditorViewModel sender, LyricTime time, string text, Guid parentGuid, bool linked, int linkIndex, Guid? guid = null)
     {
         // set parent editor to provided one
         Parent = sender;
@@ -164,7 +164,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         Parent.PropertyChanged += OnPlayerStateChanged;
         
         // create flattened lyric from provided data
-        Data = new(time, text, origin, linked, linkIndex);
+        Data = new(time, text, parentGuid, linked, linkIndex, guid);
     }
 
     /// <inheritdoc/>
