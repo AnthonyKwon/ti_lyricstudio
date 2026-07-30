@@ -206,6 +206,9 @@ public partial class EditorViewModel : ViewModelBase
             _oldIndex -= 1;
             _playingBeforeEdit = false;
         }
+        
+        // set file as modified
+        _file.SetModified();
     }
 
     // set time of current row
@@ -227,6 +230,9 @@ public partial class EditorViewModel : ViewModelBase
         // set timestamp of current line to new value
         var line = SelectedLines.First();
         line.Data.Time = newTime;
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // reindex lines with matching parent Guid
@@ -288,6 +294,9 @@ public partial class EditorViewModel : ViewModelBase
         SelectedLines.Remove(selected);
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
         SelectedLines.Add(newLine);
+        
+        // set file as modified
+        _file.SetModified();
     }
 
     public void PasteFromClipboard(EditorLineViewModel selected, string rawData)
@@ -326,6 +335,9 @@ public partial class EditorViewModel : ViewModelBase
             }
             index++;
         }
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // remove current row from data
@@ -357,6 +369,9 @@ public partial class EditorViewModel : ViewModelBase
         
         // reindex LinkIndex if selected line was linked
         if (selected.Data.Linked) Reindex(selected.Data.ParentGuid);
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // move current row up
@@ -393,6 +408,9 @@ public partial class EditorViewModel : ViewModelBase
 
         // move line up to specified delta
         Lines.Move(index, index - delta);
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // move current row down
@@ -429,5 +447,8 @@ public partial class EditorViewModel : ViewModelBase
         
         // move line down to specified delta
         Lines.Move(index, index + delta);
+        
+        // set file as modified
+        _file.SetModified();
     }
 }

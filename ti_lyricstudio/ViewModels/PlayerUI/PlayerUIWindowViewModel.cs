@@ -87,10 +87,8 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         };
     }
     
-    private void Lyrics_DataUpdated(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        Modified = true;
-    }
+    // set modified as true when lyrics data is modified
+    private void OnLyricModified(object? sender, bool newState) => Modified = true;
 
     // UI interaction on "Open" button clicked
     // check if current workspace is modified and open file dialog
@@ -140,7 +138,7 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         PlayerDataContext.SongArtwork = SongArtwork = info.Artwork;
 
         // register event handler for line data update
-        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
+        _file.ModifyStateChanged += OnLyricModified;
 
         // mark file as opened
         Opened = true;
@@ -181,7 +179,7 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         _player.Close();
         
         // unregister the data update handler
-        _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
+        _file.ModifyStateChanged -= OnLyricModified;
         
         // close the file
         _file.Close();
