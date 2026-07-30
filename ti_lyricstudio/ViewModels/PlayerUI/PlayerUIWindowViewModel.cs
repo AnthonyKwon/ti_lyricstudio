@@ -164,6 +164,9 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         // ignore request if file is not opened
         if (!Opened) return;
         
+        // group flattened lyric data into original data
+        _file.Lines = FlattenedLyricData.Group(EditorDataContext.Lines);
+        
         // request file save
         _file.Save(path);
         
