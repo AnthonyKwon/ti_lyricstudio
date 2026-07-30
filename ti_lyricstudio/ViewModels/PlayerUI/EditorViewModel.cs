@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -168,8 +169,8 @@ public partial class EditorViewModel : ViewModelBase
             return;
         }
         
-        // cache the old selections by timestamp object
-        var oldSelections = SelectedLines.Select(l => l.Data.Time).ToList();
+        // cache the hashset of old selections
+        var oldSelections = SelectedLines.ToImmutableHashSet();
             
         // dispose all previous lines
         foreach (var line in Lines)
@@ -177,18 +178,18 @@ public partial class EditorViewModel : ViewModelBase
 
         // create new flattened lyrics object
         Lines.Clear();
-        IEnumerable<EditorLineViewModel> selection = from l in _file.Lines
+        IEnumerable<EditorLineViewModel> linqFlatten = from l in _file.Lines
             from t in l.Time
             select new EditorLineViewModel(this, t, l.Text, _file.Lines.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
-        Lines = new(selection);
+        Lines = new(linqFlatten);
         
         // re-sync selection with newly flattened object
         SelectedLines.CollectionChanged -= Editor_SelectionChanged;
         SelectedLines.Clear();
-        foreach (var line in Lines.Where(l => oldSelections.Contains(l.Data.Time)))
+        foreach (var newSelection in Lines.Where(oldSelections.Contains))
         {
-            line.LineState = EditorLineState.Selected;
-            SelectedLines.Add(line);
+            newSelection.LineState = EditorLineState.Selected;
+            SelectedLines.Add(newSelection);
         }
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }

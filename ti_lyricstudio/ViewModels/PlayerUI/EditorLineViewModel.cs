@@ -167,6 +167,13 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         Data = new(time, text, origin, linked, linkIndex);
     }
 
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) =>
+        obj is EditorLineViewModel other && Data.Equals(other.Data);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Data.GetHashCode();
+
     public void Dispose()
     {
         Parent.PropertyChanged -= OnPlayerStateChanged;
