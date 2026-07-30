@@ -93,7 +93,7 @@ public partial class EditorLine : UserControl
             target = EditorEditTarget.Time;
 
         // enter edit mode (pauses playback if playing)
-        _viewModel.Parent.EnterEditMode(_viewModel, target);
+        _viewModel.Parent.OnEditEnter(_viewModel, target);
     }
 
     // handle Enter/ESC key in edit mode TextBoxes
@@ -104,11 +104,11 @@ public partial class EditorLine : UserControl
         switch (e.Key)
         {
             case Key.Enter:
-                _viewModel.Parent.ExitEditMode(true);
+                _viewModel.Parent.OnEditDone(true);
                 e.Handled = true;
                 break;
             case Key.Escape:
-                _viewModel.Parent.ExitEditMode(false);
+                _viewModel.Parent.OnEditDone(false);
                 e.Handled = true;
                 break;
         }
@@ -127,7 +127,7 @@ public partial class EditorLine : UserControl
             case "AddLinkedLine":
                 break;
             case "AddRowBtn":
-                _viewModel.Parent.AddRow(_viewModel);
+                _viewModel.Parent.AddLine(_viewModel);
                 break;
             case "AppendClipboardRowBtn":
                 var topLevel = TopLevel.GetTopLevel(control);
@@ -139,16 +139,16 @@ public partial class EditorLine : UserControl
 
                 // ignore when clipboard does not have any data
                 if (rawData == null || rawData.Trim() == "") return;
-                _viewModel.Parent.AppendRowFromClipboard(_viewModel, rawData);
+                _viewModel.Parent.PasteFromClipboard(_viewModel, rawData);
                 break;
             case "DeleteRowBtn":
-                _viewModel.Parent.DeleteRow(_viewModel);
+                _viewModel.Parent.DeleteLine(_viewModel);
                 break;
             case "MoveRowUpBtn":
-                _viewModel.Parent.MoveRowUp(_viewModel);
+                _viewModel.Parent.MoveLineUp(_viewModel);
                 break;
             case "MoveRowDownBtn":
-                _viewModel.Parent.MoveRowDown(_viewModel);
+                _viewModel.Parent.MoveLineDown(_viewModel);
                 break;
         }
     }

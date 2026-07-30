@@ -59,7 +59,7 @@ public partial class Editor : UserControl
 
         // commit any in-progress edit before clearing selection
         if (_viewModel.IsEditing)
-            _viewModel.ExitEditMode(true);
+            _viewModel.OnEditDone(true);
 
         _viewModel.SelectedLines.Clear();
         EditorView.UnselectAll();

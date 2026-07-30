@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ti_lyricstudio.ViewModels;
 
 namespace ti_lyricstudio.Models;
 
@@ -97,15 +98,29 @@ public class LyricData : ObservableObject
     public override int GetHashCode() => Guid.GetHashCode();
     
     /// <summary>
-    /// Create new flattened object of <see cref="LyricData"/>.
+    /// Create new flattened object of <see cref="LyricData"/> collection.
     /// </summary>
+    /// <param name="sender"><see cref="EditorViewModel"/> object initiated this creation</param>
     /// <param name="line"><see cref="LyricData"/> collection to flatten</param>
     /// <returns><see cref="FlattenedLyricData"/> collection representation of <see cref="LyricData"/></returns>
-    public static ObservableCollection<FlattenedLyricData> Flat(ObservableCollection<LyricData> line)
+    public static ObservableCollection<EditorLineViewModel> Flat(EditorViewModel sender, ObservableCollection<LyricData> line)
     {
         var linq = from l in line
-            from t in l.Time
-            select new FlattenedLyricData(t, l.Text, l.Guid, l.Time.Count > 1, l.Time.IndexOf(t));
+            from t in l.Time.Select((time, idx) => (time, idx))
+            select new EditorLineViewModel(sender, t.time, l.Text, l.Guid, l.Time.Count > 1, t.idx);
+        return new(linq);
+    }
+    
+    /// <summary>
+    /// Create new flattened object of <see cref="LyricData"/> object.
+    /// </summary>
+    /// <param name="sender"><see cref="EditorViewModel"/> object initiated this creation</param>
+    /// <param name="line"><see cref="LyricData"/> object to flatten</param>
+    /// <returns><see cref="FlattenedLyricData"/> collection representation of <see cref="LyricData"/></returns>
+    public static ObservableCollection<EditorLineViewModel> Flat(EditorViewModel sender, LyricData line)
+    {
+        var linq = from t in line.Time.Select((time, idx) => (time, idx))
+            select new EditorLineViewModel(sender, t.time, line.Text, line.Guid, line.Time.Count > 1, t.idx);
         return new(linq);
     }
 }
