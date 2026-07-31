@@ -21,6 +21,23 @@ public class LyricFile : ObservableObject
     public bool Opened { get; private set; }
 
     public event EventHandler<bool> OpenStateChanged;
+    
+    /// <summary>
+    /// Boolean to check if file is modified.
+    /// </summary>
+    public bool Modified { get; private set; }
+
+    public event EventHandler<bool> ModifyStateChanged;
+
+    /// <summary>
+    /// Set file as modified.
+    /// </summary>
+    public void SetModified()
+    {
+        if (Modified) return;
+        Modified = true;
+        ModifyStateChanged.Invoke(this, true);
+    }
 
     /// <summary>
     /// Headers of the current <see cref="LyricFile"/>.
@@ -157,6 +174,7 @@ public class LyricFile : ObservableObject
     public void Save()
     {
         Save(Path);
+        Modified = false;
     }
 
     /// <summary>
@@ -196,6 +214,7 @@ public class LyricFile : ObservableObject
 
         // close the file
         writer.Close();
+        Modified = false;
     }
 
     /// <summary>
@@ -207,6 +226,7 @@ public class LyricFile : ObservableObject
         Headers.Clear();
         Lines.Clear();
         Opened = false;
+        Modified = false;
         OpenStateChanged.Invoke(this, false);
     }
 }

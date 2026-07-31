@@ -2,9 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
-using CommunityToolkit.Mvvm.Input;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
 
@@ -33,7 +31,7 @@ public partial class EditorViewModel : ViewModelBase
     private bool _isEditing;
 
     // tracks if playback was active before entering edit mode
-    private bool _wasPlayingBeforeEdit;
+    private bool _playingBeforeEdit;
         
     // index of the currently active (playing) line
     [ObservableProperty]
@@ -63,24 +61,16 @@ public partial class EditorViewModel : ViewModelBase
     {
         if (newState)
         {
-            // register data updated event to lyrics collection
-            _file.Lines.CollectionChanged += Lyrics_DataUpdated;
-            // trigger data update event once
-            Lyrics_DataUpdated(null, null);
+            // flatten the opened file
+            Lines = LyricData.Flat(this, _file.Lines);
         }
-        else
-            _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
     }
 
     public void SelectLine(EditorLineViewModel line)
     {
-        // throw exception when called without actual line selection
-        if (SelectedLines == null)
-            throw new InvalidOperationException("SelectLine can't be called without any line selected.");
-            
         // purge modification when user selected new line from edit mode
         if (IsEditing)
-            ExitEditMode(false);
+            OnEditDone(false);
 
         // clear the selected line index
         // temporarily detach handler to avoid double-fire
@@ -104,16 +94,19 @@ public partial class EditorViewModel : ViewModelBase
             line.LineState = EditorLineState.Normal;
 
         // when stopped: compute which lines should be active, then set in a single pass
-        // to avoid intermediate false→true flicker on selected lines
+        // this avoids flicker when line is selected
         if (PlayerState is PlayerState.Stopped or PlayerState.Nothing)
         {
-            HashSet<int> activeLineNumbers = [];
+            HashSet<Guid> activeLines = [];
             foreach (var line in SelectedLines)
-                activeLineNumbers.Add(line.Data.Origin);
+                activeLines.Add(line.Data.Guid);
 
+            // check if no line is selected
             bool noneSelected = SelectedLines.Count == 0;
+            
+            // active selected line, or every line if nothing is selected
             foreach (var line in Lines)
-                line.Active = noneSelected || activeLineNumbers.Contains(line.Data.Origin);
+                line.Active = noneSelected || activeLines.Contains(line.Data.Guid);
         }
 
         // mark chosen lines as selected
@@ -153,50 +146,9 @@ public partial class EditorViewModel : ViewModelBase
         }
     }
 
-    private void Lyrics_DataUpdated(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
-    {
-        // update linked line when update event is sent from linked line
-        if (sender is EditorLineViewModel updatedLine)
-        {
-            // do nothing if line is not linked
-            if (!updatedLine.Data.Linked) return;
-            
-            foreach (var l in Lines.Where(l =>
-                         l.Data.Origin == updatedLine.Data.Origin && l != updatedLine))
-                l.Data.Text = updatedLine.Data.Text;
-
-            return;
-        }
-        
-        // cache the old selections by timestamp object
-        var oldSelections = SelectedLines.Select(l => l.Data.Time).ToList();
-            
-        // dispose all previous lines
-        foreach (var line in Lines)
-            line.Dispose();
-
-        // create new flattened lyrics object
-        Lines.Clear();
-        IEnumerable<EditorLineViewModel> selection = from l in _file.Lines
-            from t in l.Time
-            select new EditorLineViewModel(this, t, l.Text, _file.Lines.IndexOf(l), l.Time.Count > 1, l.Time.IndexOf(t));
-        Lines = new(selection);
-        
-        // re-sync selection with newly flattened object
-        SelectedLines.CollectionChanged -= Editor_SelectionChanged;
-        SelectedLines.Clear();
-        foreach (var line in Lines.Where(l => oldSelections.Contains(l.Data.Time)))
-        {
-            line.LineState = EditorLineState.Selected;
-            SelectedLines.Add(line);
-        }
-        SelectedLines.CollectionChanged += Editor_SelectionChanged;
-    }
-
     // called on each UI timer tick to update lyric sync
     public void Tick()
     {
-            
         // find the current line
         int newIndex = -1;
         int lookAheadTime = 16;  // look ahead time (in milliseconds)
@@ -221,22 +173,18 @@ public partial class EditorViewModel : ViewModelBase
         _oldIndex = newIndex;
     }
 
-    public void EnterEditMode(EditorLineViewModel line, EditorEditTarget target)
+    public void OnEditEnter(EditorLineViewModel line, EditorEditTarget target)
     {
-        _wasPlayingBeforeEdit = _player.State == PlayerState.Playing;
-        if (_wasPlayingBeforeEdit)
-            _player.Pause();
+        _playingBeforeEdit = _player.State == PlayerState.Playing;
+        if (_playingBeforeEdit) _player.Pause();
 
         line.EditTarget = target;
         line.LineState = EditorLineState.Editing;
         IsEditing = true;
     }
 
-    public void ExitEditMode(bool commit)
+    public void OnEditDone(bool commit = true)
     {
-        if (commit && SelectedLines.Count >= 1)
-            UpdateLyricText();
-
         // reset editing line back to Selected
         foreach (var line in SelectedLines)
         {
@@ -247,46 +195,16 @@ public partial class EditorViewModel : ViewModelBase
         IsEditing = false;
 
         // resume playback and sync lyrics once
-        if (_wasPlayingBeforeEdit)
+        if (_playingBeforeEdit)
         {
             _player.Play();
             ActiveLineIndex -= 1;
             _oldIndex -= 1;
-            _wasPlayingBeforeEdit = false;
+            _playingBeforeEdit = false;
         }
-    }
-
-    // update text of the current line
-    [RelayCommand]
-    private void UpdateLyricText()
-    {
-        // throw exception when no line is selected
-        if (SelectedLines == null || SelectedLines.Count == 0)
-            throw new InvalidOperationException("UpdateLyricText can't be called without any line selected.");
-
-        foreach (var line in SelectedLines)
-        {
-            // find index for LyricData and FlattenedLyricData
-            int index = line.Data.Origin;
-
-            switch (line.EditTarget)
-            {
-                case EditorEditTarget.Time:
-                    // update the text of the current line
-                    _file.Lines[index].Time[line.Data.LinkIndex] = line.Data.Time;
-                    break;
-                case EditorEditTarget.Text:
-                    // update the text of the current line
-                    _file.Lines[index].Text = line.Data.Text;
-                    break;
-            }
-
-            // change the current line state back to select mode
-            line.LineState = EditorLineState.Selected;
-            
-            // send update event of the current line
-            Lyrics_DataUpdated(line, null);
-        }
+        
+        // set file as modified
+        _file.SetModified();
     }
 
     // set time of current row
@@ -303,196 +221,236 @@ public partial class EditorViewModel : ViewModelBase
             _player.Time + internalDelay + configuredDelay : 0;
         
         // create new timestamp object
-        LyricTime newTime = LyricTime.From(timestampWithDelay);
+        var newTime = LyricTime.From(timestampWithDelay);
 
-        // get index of previous timestamp
-        var line = SelectedLines.First();
-        int index = line.Data.Origin;
-        int timestampIndex = line.Data.LinkIndex;
-        
-        // change timestamp of target line to new one
+        // set timestamp of current line to new value
+        var line = SelectedLines[0];
         line.Data.Time = newTime;
-        _file.Lines[line.Data.Origin].Time[timestampIndex] = newTime;
         
-        // move focus to next line
-        int nextLineIndex = index + 1 < Lines.Count - 1 ? index + 1 : Lines.Count - 1;
-        SelectedLines.Clear();
-        SelectedLines.Add(Lines[nextLineIndex]);
+        // set file as modified
+        _file.SetModified();
+        
+        // select next line if it's not last
+        if (Lines[^1].Equals(line)) return; 
+        int index = Lines.IndexOf(line);
+        SelectedLines[0] = Lines[index + 1];
     }
     
-    // insert new row below current one
-    public void AddRow(EditorLineViewModel line)
+    // reindex lines with matching parent Guid
+    private void Reindex(Guid parentGuid)
     {
-        // create new LyricTime object to insert
-        LyricTime newTime = LyricTime.From(line.Data.Time.TotalMillisecond);
-
-        // check if current line is not linked line
-        if (!line.Data.Linked)
+        // find the line for reindex
+        var target = Lines.Where(l => l.Data.ParentGuid == parentGuid).ToList();
+        
+        // unlink when only one line with linked parent left
+        if (target.Count == 1)
         {
-            // create empty LyricData object to insert
-            LyricData newData = new();
-            newData.Time.Add(newTime);
-
-            // get unflattened index of current line
-            int index = line.Data.Origin;
-
-            // insert row to LyricData collection
-            _file.Lines.Insert(index + 1, newData);
+            var oldLine = target[0];
+            var index = Lines.IndexOf(oldLine);
+            var newLine = new EditorLineViewModel(this, oldLine.Data.Time, oldLine.Data.Text, Guid.NewGuid(),
+                false,
+                0, oldLine.Data.Guid);
+            Lines[index] = newLine;
+            
+            // change selection to new line
+            if (SelectedLines.Contains(oldLine))
+            {
+                // temporarily detach handler to avoid double-fire flicker
+                SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+                SelectedLines.Remove(oldLine);
+                SelectedLines.CollectionChanged += Editor_SelectionChanged;
+                SelectedLines.Add(newLine);
+            }
+            
             return;
         }
         
-        // insert timestamp instead for linked line
-        _file.Lines[line.Data.Origin].Time.Insert(line.Data.LinkIndex + 1, newTime);
-        Lyrics_DataUpdated(this, null);
+        // set new LineIndex for each line
+        for (int i = 0; i < target.Count; i++)
+            target[i].Data.SetLinkIndex(i);
+    }
+    
+    // insert new row below current one
+    public void AddLine(EditorLineViewModel selected)
+    {
+        // get index of current line
+        var index = Lines.IndexOf(selected);
+        
+        // construct data for new LyricData object
+        var newTime = LyricTime.From(selected.Data.Time.TotalMillisecond);
+        var parentGuid = selected.Data.Linked ? selected.Data.ParentGuid : Guid.NewGuid();
+        var newLinkIndex = selected.Data.Linked ? selected.Data.LinkIndex + 1 : 0;
+        var newGuid = Guid.NewGuid();
+        
+        // create new LyricData object to insert
+        var newData = new FlattenedLyricData(newTime, string.Empty, parentGuid, selected.Data.Linked, newLinkIndex, newGuid);
+        var newLine = new EditorLineViewModel(this, newData);
+        
+        // insert new line to collection
+        Lines.Insert(index + 1, newLine);
+        
+        // select newly added line instead
+        // temporarily detach handler to avoid double-fire flicker
+        SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+        SelectedLines.Remove(selected);
+        SelectedLines.CollectionChanged += Editor_SelectionChanged;
+        SelectedLines.Add(newLine);
+        
+        // set file as modified
+        _file.SetModified();
     }
 
-    public void AppendRowFromClipboard(EditorLineViewModel line, string rawData)
+    public void PasteFromClipboard(EditorLineViewModel selected, string rawData)
     {
         // get index of first inserted line
-        int index = line.Data.Origin + 1;
+        var firstSelected = SelectedLines[0];
+        var index = Lines.IndexOf(firstSelected) + 1;
         
         // split raw data by line break
         string[] rawDataSplit = rawData.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
 
         // convert each line to LyricData and insert it
-        _file.Lines.CollectionChanged -= Lyrics_DataUpdated;
         foreach (var d in rawDataSplit)
         {
             try
             {
+                // try to parse clipboard data as LRC
                 var data = LRCHandler.From(d);
+                
+                // check if data is header
                 if (data is LyricHeader newHeader)
                     _file.Headers.Add(newHeader);
+                // check if data is line otherwise
                 else if (data is LyricData newLine)
-                    _file.Lines.Insert(index, newLine);
-                index++;
+                {
+                    foreach (var line in LyricData.Flat(this, newLine))
+                        Lines.Insert(index, line);
+                }
             }
             catch (Exception ex)
             {
-                // show error and store it as plain-text
-                Console.WriteLine($"This line will be interpreted as plain-text due to error. Reason:\n{ex.Message}");
-                _file.Lines.Add(new LyricData { Time = [LyricTime.EmptyTime], Text = d });
+                // show error and store it as plaintext line
+                Console.Error.WriteLine($"This line will be interpreted as plain-text due to error.\nStack trace:\n{ex.Message}");
+                var newData = new EditorLineViewModel(this, LyricTime.EmptyTime, d, Guid.NewGuid(), false, 0, Guid.NewGuid());
+                Lines.Insert(index, newData);
             }
+            index++;
         }
-        _file.Lines.CollectionChanged += Lyrics_DataUpdated;
-        Lyrics_DataUpdated(this, null);
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // remove current row from data
-    public void DeleteRow(EditorLineViewModel line)
+    public void DeleteLine(EditorLineViewModel selected)
     {
-        // block operation when only one timestamp left
+        // block operation when only one line left
         if (Lines.Count <= 1) return;
         
         // decrease player active line index
-        if (ActiveLineIndex > 0 && Lines[ActiveLineIndex].Data == line.Data)
+        if (ActiveLineIndex > 0 && Lines[ActiveLineIndex].Equals(selected))
         {
             ActiveLineIndex -= 1;
             _oldIndex -= 1;
         }
         
-        // check if current line is not linked line
-        if (!line.Data.Linked)
-        {
-            // get unflattened index of current line
-            int index = line.Data.Origin;
-
-            // remove row from LyricData collection
-            _file.Lines.RemoveAt(index);
-
-            return;
-        }
+        // determine line for new selected line
+        // use one line above when current one is the last, or use one line below
+        var index = Lines.IndexOf(selected);
+        var newSelection = index == Lines.Count - 1 ? Lines[^2] : Lines[index + 1];
         
-        // remove current timestamp instead for linked line
-        _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
-        Lyrics_DataUpdated(this, null);
+        // use determined line as new selection
+        // temporarily detach handler to avoid double-fire flicker
+        SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+        SelectedLines.Remove(selected);
+        SelectedLines.CollectionChanged += Editor_SelectionChanged;
+        SelectedLines.Add(newSelection);
+
+        // remove current line from data
+        Lines.Remove(selected);
+        
+        // reindex LinkIndex if selected line was linked
+        if (selected.Data.Linked) Reindex(selected.Data.ParentGuid);
+        
+        // set file as modified
+        _file.SetModified();
     }
     
     // move current row up
-    public void MoveRowUp(EditorLineViewModel line, int delta = 1)
+    public void MoveLineUp(EditorLineViewModel selected, int delta = 1)
     {
-        // block operation when only one timestamp left
+        // block operation when only one line left
         if (Lines.Count <= 1) return;
         
+        // get index of current line
+        int index = Lines.IndexOf(selected);
+        
         // block operation when trying to get over the boundary
-        if (Lines.IndexOf(line) - delta < 0) return;
+        if (index - delta < 0) return;
         
-        // check if current line is not linked line
-        if (!line.Data.Linked)
+        // unlink line if current move unlinks it
+        if (selected.Data.Linked)
         {
-            // get unflattened index of current line
-            int oldIndex = line.Data.Origin;
-            int newIndex = oldIndex - delta > 0 ? oldIndex - delta : 0;
-
-            // move row to new index
-            _file.Lines.Move(oldIndex, newIndex);
-            return;
+            if (Lines[index - delta].Data.ParentGuid != selected.Data.ParentGuid)
+            {
+                var newLine = new EditorLineViewModel(this, selected.Data.Time, selected.Data.Text, Guid.NewGuid(),
+                    false,
+                    0, selected.Data.Guid);
+                Lines[index] = newLine;
+                // temporarily detach handler to avoid double-fire flicker
+                SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+                SelectedLines.Remove(selected);
+                SelectedLines.CollectionChanged += Editor_SelectionChanged;
+                SelectedLines.Add(newLine);
+            }
+            
+            // reindex LinkIndex to match with new alignment
+            Reindex(selected.Data.ParentGuid);
         }
 
-        // check if user trying to move outside linked line
-        if (line.Data.LinkIndex - delta < 0)
-        {
-            // create separate line to unlink
-            LyricData data = new();
-            data.Time.Add(line.Data.Time);
-            data.Text = line.Data.Text;
-            
-            // unlink line from current one
-            _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
-            
-            // add unlinked line to target location
-            _file.Lines.Insert(line.Data.Origin - 1, data);
-            return;
-        }
+        // move line up to specified delta
+        Lines.Move(index, index - delta);
         
-        // move inside the timestamp
-        int oldLinkIndex = line.Data.LinkIndex;
-        int newLinkIndex = line.Data.LinkIndex - delta;
-        _file.Lines[line.Data.Origin].Time.Move(oldLinkIndex, newLinkIndex);
-        Lyrics_DataUpdated(this, null);
+        // set file as modified
+        _file.SetModified();
     }
     
     // move current row down
-    public void MoveRowDown(EditorLineViewModel line, int delta = 1)
+    public void MoveLineDown(EditorLineViewModel selected, int delta = 1)
     {
-        // block operation when only one timestamp left
+        // block operation when only one line left
         if (Lines.Count <= 1) return;
         
+        // get index of current line
+        int index = Lines.IndexOf(selected);
+        
         // block operation when trying to get over the boundary
-        if (Lines.IndexOf(line) + delta > Lines.Count - 1) return;
+        if (index + delta > Lines.Count - 1) return;
         
-        // check if current line is not linked line
-        if (!line.Data.Linked)
+        // unlink line if current move unlinks it
+        if (selected.Data.Linked)
         {
-            // get unflattened index of current line
-            int oldIndex = line.Data.Origin;
-            int newIndex = oldIndex + delta < Lines.Count - 1 ? oldIndex + delta : Lines.Count - 1;
-
-            // move row to new index
-            _file.Lines.Move(oldIndex, newIndex);
-            return;
-        }
-
-        // check if user trying to move outside linked line
-        if (line.Data.LinkIndex + delta > _file.Lines[line.Data.Origin].Time.Count - 1)
-        {
-            // create separate line to unlink
-            LyricData data = new();
-            data.Time.Add(line.Data.Time);
-            data.Text = line.Data.Text;
+            if (Lines[index + delta].Data.ParentGuid != selected.Data.ParentGuid)
+            {
+                var newLine = new EditorLineViewModel(this, selected.Data.Time, selected.Data.Text, Guid.NewGuid(),
+                    false,
+                    0, selected.Data.Guid);
+                Lines[index] = newLine;
+                // temporarily detach handler to avoid double-fire flicker
+                SelectedLines.CollectionChanged -= Editor_SelectionChanged;
+                SelectedLines.Remove(selected);
+                SelectedLines.CollectionChanged += Editor_SelectionChanged;
+                SelectedLines.Add(newLine);
+            }
             
-            // unlink line from current one
-            _file.Lines[line.Data.Origin].Time.RemoveAt(line.Data.LinkIndex);
-            
-            // add unlinked line to target location
-            _file.Lines.Insert(line.Data.Origin + 1, data);
-            return;
+            // reindex LinkIndex to match with new alignment
+            Reindex(selected.Data.ParentGuid);
         }
         
-        // move inside the timestamp
-        int oldLinkIndex = line.Data.LinkIndex;
-        int newLinkIndex = line.Data.LinkIndex + delta;
-        _file.Lines[line.Data.Origin].Time.Move(oldLinkIndex, newLinkIndex);
-        Lyrics_DataUpdated(this, null);
+        // move line down to specified delta
+        Lines.Move(index, index + delta);
+        
+        // set file as modified
+        _file.SetModified();
     }
 }
