@@ -233,7 +233,7 @@ public partial class EditorViewModel : ViewModelBase
         // select next line if it's not last
         if (Lines[^1].Equals(line)) return; 
         int index = Lines.IndexOf(line);
-        
+        SelectedLines[0] = Lines[index + 1];
     }
     
     // reindex lines with matching parent Guid
