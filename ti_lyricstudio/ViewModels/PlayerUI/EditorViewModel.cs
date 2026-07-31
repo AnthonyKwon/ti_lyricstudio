@@ -355,9 +355,9 @@ public partial class EditorViewModel : ViewModelBase
         }
         
         // determine line for new selected line
-        // use one line below when current one is the first, or use one line above
+        // use one line above when current one is the last, or use one line below
         var index = Lines.IndexOf(selected);
-        var newSelection = index == 0 ? Lines[1] : Lines[index - 1];
+        var newSelection = index == Lines.Count - 1 ? Lines[^2] : Lines[index + 1];
         
         // use determined line as new selection
         // temporarily detach handler to avoid double-fire flicker
