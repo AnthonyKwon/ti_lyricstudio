@@ -68,10 +68,6 @@ public partial class EditorViewModel : ViewModelBase
 
     public void SelectLine(EditorLineViewModel line)
     {
-        // throw exception when called without actual line selection
-        if (SelectedLines == null)
-            throw new InvalidOperationException("SelectLine can't be called without any line selected.");
-            
         // purge modification when user selected new line from edit mode
         if (IsEditing)
             OnEditDone(false);
@@ -228,11 +224,16 @@ public partial class EditorViewModel : ViewModelBase
         var newTime = LyricTime.From(timestampWithDelay);
 
         // set timestamp of current line to new value
-        var line = SelectedLines.First();
+        var line = SelectedLines[0];
         line.Data.Time = newTime;
         
         // set file as modified
         _file.SetModified();
+        
+        // select next line if it's not last
+        if (Lines[^1].Equals(line)) return; 
+        int index = Lines.IndexOf(line);
+        
     }
     
     // reindex lines with matching parent Guid
@@ -302,7 +303,7 @@ public partial class EditorViewModel : ViewModelBase
     public void PasteFromClipboard(EditorLineViewModel selected, string rawData)
     {
         // get index of first inserted line
-        var firstSelected = SelectedLines.First();
+        var firstSelected = SelectedLines[0];
         var index = Lines.IndexOf(firstSelected) + 1;
         
         // split raw data by line break
@@ -353,11 +354,12 @@ public partial class EditorViewModel : ViewModelBase
             _oldIndex -= 1;
         }
         
-        // get new line to move selection
+        // determine line for new selected line
+        // use one line below when current one is the first, or use one line above
         var index = Lines.IndexOf(selected);
-        var newSelection = Lines[index - 1];
+        var newSelection = index == 0 ? Lines[1] : Lines[index - 1];
         
-        // move selection to one line up
+        // use determined line as new selection
         // temporarily detach handler to avoid double-fire flicker
         SelectedLines.CollectionChanged -= Editor_SelectionChanged;
         SelectedLines.Remove(selected);
