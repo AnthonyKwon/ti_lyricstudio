@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using System;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -69,13 +71,34 @@ public partial class Editor : UserControl
     {
         // unsubscribe from old view model
         if (_viewModel != null)
+        {
             _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        }
 
         // get view model of current editor
         _viewModel = DataContext as EditorViewModel ?? throw new MemberAccessException("Failed to load view model.");
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
     }
 
+    private ObservableCollection<EditorLineViewModel>? _subscribedLines;
+    private void SubscribeNewLines(ObservableCollection<EditorLineViewModel> newLines)
+    {
+        // unregister event from previous line
+        if (_subscribedLines != null) _subscribedLines.CollectionChanged -= Lines_CollectionChanged;
+        
+        // subscribe to new line
+        _subscribedLines = newLines;
+        
+        // register event to new line
+        _subscribedLines.CollectionChanged += Lines_CollectionChanged;
+        
+        // fire event once for new line
+        ResizeLine();
+    }
+
+    private void Lines_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        => ResizeLine();
+    
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         // changed property is ActiveLineIndex
@@ -87,8 +110,7 @@ public partial class Editor : UserControl
                 Dispatcher.UIThread.Invoke(UpdateScrollPosition);
         }
         else if (e.PropertyName == nameof(EditorViewModel.Lines))
-            ResizeLine();
-
+            SubscribeNewLines(_viewModel.Lines);
     }
 
     private double GetLinePos(int index)
