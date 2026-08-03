@@ -10,39 +10,20 @@ namespace ti_lyricstudio.Models;
 public class AudioPlayer
 {
     private static uint CacheSize => AppConfig.Data.Player.CacheSize;
-#if OS_WINDOWS
-        // variables used for LibVLCSharp (for windows)
-        private static readonly string[] VLCParams = [
-            "--no-video",  // disable video output, (saves some processing power)
-            "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
-            "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
-            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-            "--clock-jitter=0",  // tighten jitter tolerance of the player
-            "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
-        ];
-#elif OS_LINUX
-        // variables used for LibVLCSharp (for linux)
-        private static readonly string[] VLCParams = [
-            "--no-video",  // disable video output, (saves some processing power)
-            "--aout=pulse",  // force output module to pulseaudio (untested, solve cracking caused by mmdevice)
-            "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
-            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-            "--clock-jitter=0",  // tighten jitter tolerance of the player
-            "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
-        ];
-#else
+    
     // variables used for LibVLCSharp (for other platforms)
-    private static readonly string[] VLCParams = [
+    private static readonly string[] VLCParams = [ 
+#if OS_WINDOWS
+        "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
+#endif
         "--no-video",  // disable video output, (saves some processing power)
         "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
         $"--file-caching={CacheSize}",  // set VLC caching size to specified value
         $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-        "--clock-jitter=0",  // tighten jitter tolerance of the player
-        "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
+        "--audio-resampler=speex_resampler",  // use speex resampler for better result
+        "--speex-resampler-quality=5",  // set quality of speex resampler to medium
+        "--clock-jitter=10",  // tighten jitter tolerance of the player
     ];
-#endif
 
     // LibVLC and related objects used the for audio player
     private readonly Lazy<LibVLC> _vlc = new(() => new LibVLC(options: VLCParams));
