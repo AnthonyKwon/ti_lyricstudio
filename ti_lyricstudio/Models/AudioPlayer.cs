@@ -9,6 +9,7 @@ using SoundFlow.Backends.MiniAudio;
 using SoundFlow.Codecs.FFMpeg;
 using SoundFlow.Components;
 using SoundFlow.Enums;
+using SoundFlow.Modifiers;
 using SoundFlow.Providers;
 using SoundFlow.Structs;
 using ti_lyricstudio.States;
@@ -124,28 +125,59 @@ public class AudioPlayer
     {
         // open the audio stream and get audio format
         _file = new FileStream(file, FileMode.Open, FileAccess.Read);
-        //var decoder = _engine.CreateDecoder(_file, out AudioFormat format);
-        //decoder.Dispose();
-        //_file.Seek(0, SeekOrigin.Begin);
-        //Console.WriteLine($"Format: {format}");
-        AudioFormat format = AudioFormat.DvdHq;
+        var decoder = _engine.CreateDecoder(_file, out AudioFormat audioFormat);
+        decoder.Dispose();
+        _file.Seek(0, SeekOrigin.Begin);
+        Console.WriteLine($"Audio Format: {audioFormat}");
         
         // get audio device for playback
         //TODO: make playback device selectable
         _engine.UpdateAudioDevicesInfo();
         var defaultDevice = _engine.PlaybackDevices.FirstOrDefault(x => x.IsDefault);
-        _device = _engine.InitializePlaybackDevice(defaultDevice, format);
-
-        var supported = defaultDevice.SupportedDataFormats;
         
-        // 
-        _provider = new StreamDataProvider(_engine, format, _file);
-        _player = new(_engine, format, _provider);
+        // set fallback supported format as playback device's first format
+        //TODO: this is heavily unreliable, implement proper method
+        AudioFormat supportedFormat = new AudioFormat
+        {
+            Channels = (int)defaultDevice.SupportedDataFormats[0].Channels,
+            Format = SampleFormat.F32,
+            Layout = (ChannelLayout)defaultDevice.SupportedDataFormats[0].Channels,
+            SampleRate = (int)defaultDevice.SupportedDataFormats[0].SampleRate
+        };
+        
+        // check if device supports audio sample rate
+        foreach (var f in defaultDevice.SupportedDataFormats)
+        {
+            Console.WriteLine($"Supported Format: {f}");
+            if (f.SampleRate != audioFormat.SampleRate) continue;
+            supportedFormat = new AudioFormat
+            {
+                Channels = (int)f.Channels,
+                Format = SampleFormat.F32,
+                Layout = (ChannelLayout)f.Channels,
+                SampleRate = (int)f.SampleRate
+            };
+            break;
+        }
+        Console.WriteLine($"Player Format: {supportedFormat}");
+        
+        // initialize audio engine and player
+        _device = _engine.InitializePlaybackDevice(defaultDevice, supportedFormat);
+        _provider = new StreamDataProvider(_engine, supportedFormat, _file);
+        _player = new(_engine, supportedFormat, _provider);
+        
+        // create resampler to match playback speed
+        var resampler = new ResamplerModifier
+        {
+            ResampleFactor = (float)audioFormat.SampleRate / supportedFormat.SampleRate
+        };
+        _player.AddModifier(resampler);
+        Console.WriteLine($"Resampler: {resampler.ResampleFactor}");
 
         // set duration of the current audio
         Duration = (long)Math.Floor(_player.Duration * 1000);
 
-        //
+        // register player to mixer
         _device.MasterMixer.AddComponent(_player);
         _device.Start();
 
