@@ -1,53 +1,29 @@
-using LibVLCSharp.Shared;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using SoundFlow.Abstracts.Devices;
+using SoundFlow.Backends.MiniAudio;
+using SoundFlow.Codecs.FFMpeg;
+using SoundFlow.Components;
+using SoundFlow.Enums;
+using SoundFlow.Providers;
+using SoundFlow.Structs;
 using ti_lyricstudio.States;
 
 namespace ti_lyricstudio.Models;
 
 public class AudioPlayer
 {
-    private static uint CacheSize => AppConfig.Data.Player.CacheSize;
-#if OS_WINDOWS
-        // variables used for LibVLCSharp (for windows)
-        private static readonly string[] VLCParams = [
-            "--no-video",  // disable video output, (saves some processing power)
-            "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
-            "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
-            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-            "--clock-jitter=0",  // tighten jitter tolerance of the player
-            "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
-        ];
-#elif OS_LINUX
-        // variables used for LibVLCSharp (for linux)
-        private static readonly string[] VLCParams = [
-            "--no-video",  // disable video output, (saves some processing power)
-            "--aout=pulse",  // force output module to pulseaudio (untested, solve cracking caused by mmdevice)
-            "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-            $"--file-caching={CacheSize}",  // set VLC caching size to specified value
-            $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-            "--clock-jitter=0",  // tighten jitter tolerance of the player
-            "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
-        ];
-#else
-    // variables used for LibVLCSharp (for other platforms)
-    private static readonly string[] VLCParams = [
-        "--no-video",  // disable video output, (saves some processing power)
-        "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
-        $"--file-caching={CacheSize}",  // set VLC caching size to specified value
-        $"--network-caching={CacheSize}",  // set VLC caching size to specified value
-        "--clock-jitter=0",  // tighten jitter tolerance of the player
-        "--audio-replay-gain-mode=track"  // enable ReplayGain as track mode 
-    ];
-#endif
-
-    // LibVLC and related objects used the for audio player
-    private readonly Lazy<LibVLC> _vlc = new(() => new LibVLC(options: VLCParams));
-    private Media? _media;
-    private MediaPlayer? _player;
+    // SoundFlow and related objects used the for audio player
+    private readonly MiniAudioEngine _engine = new();
+    private readonly FFmpegCodecFactory _ffmpeg = new();
+    private StreamDataProvider? _provider;
+    private SoundPlayer? _player;
+    private AudioPlaybackDevice? _device;
+    private FileStream? _file;
 
     // Get or set synchronise offset. (in milliseconds)
     private static long SyncOffset => AppConfig.Data.Player.SyncOffset;
@@ -89,11 +65,15 @@ public class AudioPlayer
     /// </summary>
     public int Volume
     {
-        get => _player?.Volume ?? AppConfig.Data.Player.Volume;
+        get
+        {
+            if (_player == null) return AppConfig.Data.Player.Volume;
+            return (int)Math.Floor(_player.Volume * 100);
+        }
         set
         {
             if (_player == null) return;
-            _player.Volume = value;
+            _player.Volume = (float)value / 100;
             AppConfig.Data.Player.Volume = value;
         }
     }
@@ -114,91 +94,26 @@ public class AudioPlayer
         // raise the player state changed event with old state
         StateChangedEvent?.Invoke(this, oldState);
     }
-
-    private void Player_Playing(object? sender, EventArgs e)
-    {
-        // check if player is initialized, or system supports high resolution timer
-        if (_player == null || !HighResolutionTimeSupported) return;
-            
-        // if player had ongoing playback, synchronize the stopwatch with player just in case
-        if (_player.IsSeekable)
-        {
-            _sw.Restart();
-            _sw.Offset = _player.Time * (Stopwatch.Frequency / 1000)
-                         - SyncOffset * (Stopwatch.Frequency / 1000);
-        }
-
-        // start the stopwatch and the tracker thread
-        _sw.Start();
-            
-        StateChanged(PlayerState.Playing);
-    }
-
-    private void Player_Paused(object? sender, EventArgs e)
-    {
-        // check if system supports high resolution timer
-        if (_player == null || !HighResolutionTimeSupported) return;
-            
-        // stop the stopwatch
-        _sw.Stop();
-            
-        StateChanged(PlayerState.Paused);
-    }
-
-    private void Player_Stopped(object? sender, EventArgs e)
-    {
-        // check if system supports high resolution timer
-        if (_player == null || !HighResolutionTimeSupported) return;
-            
-        // stop and reset the stopwatch completely
-        _sw.Stop();
-        _sw.Reset();
-        _sw.Offset = 0;
-            
-        StateChanged(PlayerState.Stopped);
-    }
         
     /// <summary>
     /// Get or set the time position of the audio player(in milliseconds).
     /// </summary>
     public long Time
     {
-        get
-        {
-            if (HighResolutionTimeSupported)
-                return _sw.ElapsedMilliseconds > 0 ? _sw.ElapsedMilliseconds: 0;
-                
-            return _player?.Time ?? 0;
-        }
+        get => (long)(_player?.Time * 1000 ?? 0f);
         set
         {
             if (_player == null) throw new InvalidOperationException("Player time cannot be set when player is not initialized.");
 
             // set playback audio duration of the VLC player
-            _player.Time = value;
-
-            // check if system supports high resolution timer
-            if (HighResolutionTimeSupported != true) return;
-                
-            // synchronize the stopwatch
-            if (value >= _sw.ElapsedMilliseconds)
-            {
-                // player seek to forward, add difference to offset
-                _sw.Offset = value * (Stopwatch.Frequency / 1000) 
-                             - SyncOffset * (Stopwatch.Frequency / 1000) 
-                             - _sw.ElapsedTicksWithoutOffset;
-            }
-            else
-            {
-                // player seek to backward, set offset to current time and reset stopwatch
-                _sw.Reset();
-                _sw.Offset = value * (Stopwatch.Frequency / 1000) 
-                             - SyncOffset * (Stopwatch.Frequency / 1000);
-
-                // start timer only when player is playing audio
-                if (State == PlayerState.Playing) _sw.Start();
-            }
+            _player.Seek((float)value / 1000);
         }
+    }
+
+    public AudioPlayer()
+    {
+        // register FFmpeg as codec
+        _engine.RegisterCodecFactory(_ffmpeg);
     }
 
     /// <summary>
@@ -207,38 +122,32 @@ public class AudioPlayer
     /// <param name="file">Path to the audio file</param>
     public async Task Open(string file)
     {
-        // open the audio file
-        _media = new(_vlc.Value, file);
+        // open the audio stream and get audio format
+        _file = new FileStream(file, FileMode.Open, FileAccess.Read);
+        //var decoder = _engine.CreateDecoder(_file, out AudioFormat format);
+        //decoder.Dispose();
+        //_file.Seek(0, SeekOrigin.Begin);
+        //Console.WriteLine($"Format: {format}");
+        AudioFormat format = AudioFormat.DvdHq;
+        
+        // get audio device for playback
+        //TODO: make playback device selectable
+        _engine.UpdateAudioDevicesInfo();
+        var defaultDevice = _engine.PlaybackDevices.FirstOrDefault(x => x.IsDefault);
+        _device = _engine.InitializePlaybackDevice(defaultDevice, format);
 
-        // parse the audio file
-        await _media.Parse();
+        var supported = defaultDevice.SupportedDataFormats;
+        
+        // 
+        _provider = new StreamDataProvider(_engine, format, _file);
+        _player = new(_engine, format, _provider);
 
-        // throw exception when file parse failed
-        for (int i = 0; i < 30 && _media.ParsedStatus != MediaParsedStatus.Done; i++)
-            await Task.Delay(1000);
-            
-        if (_media.ParsedStatus != MediaParsedStatus.Done)
-            throw new FileLoadException("Audio Engine timed out while opening audio.", file);
+        // set duration of the current audio
+        Duration = (long)Math.Floor(_player.Duration * 1000);
 
-        // bind media to player
-        _player = new(_media);
-
-        // get audio duration
-        Duration = _media.Duration;
-        _media.ParseStop();
-
-        // abort file open on error
-        if (Duration <= 0)
-        {
-            Close();
-            return;
-        }
-
-        // unregister events to player
-        _player.Playing += Player_Playing;
-        _player.Paused += Player_Paused;
-        _player.EndReached += Player_EndReached;
-        _player.Stopped += Player_Stopped;
+        //
+        _device.MasterMixer.AddComponent(_player);
+        _device.Start();
 
         // change player state to stopped
         StateChanged(PlayerState.Stopped);
@@ -249,27 +158,35 @@ public class AudioPlayer
     /// </summary>
     public void Close()
     {
-        // save current state
-        PlayerState oldState = State;
-
         if (_player != null)
         {
-            // unregister events from player
-            _player.Playing -= Player_Playing;
-            _player.Paused -= Player_Paused;
-            _player.EndReached -= Player_EndReached;
-            _player.Stopped -= Player_Stopped;
-
             // destroy and unset the player session
             _player.Dispose();
             _player = null;
         }
-
-        if (_media != null)
+        
+        if (_provider != null)
         {
-            // destroy and unset the media session
-            _media.Dispose();
-            _media = null;
+            // destroy and unset the player session
+            _provider.Dispose();
+            _provider = null;
+        }
+        
+        if (_device != null)
+        {
+            //
+            if (_device.IsRunning) _device.Stop();
+
+            // destroy and unset the player session
+            _device.Dispose();
+            _device = null;
+        }
+
+        if (_file != null)
+        {
+            // destroy and unset the player session
+            _file.Dispose();
+            _file = null;
         }
 
         // check if system supports high resolution timer
@@ -285,10 +202,7 @@ public class AudioPlayer
         Duration = -1;
 
         // change player state to not ready
-        State = PlayerState.Nothing;
-
-        // notify the state change
-        StateChangedEvent?.Invoke(this, oldState);
+        StateChanged(PlayerState.Nothing);
     }
 
     // workaround: VLC goes to EndReached state when playback is finished.
@@ -307,13 +221,16 @@ public class AudioPlayer
     public void Play()
     {
         // ignore request if player is not initialized
-        if (_player == null || _media == null) return;
+        if (_player == null) return;
 
         // ignore request if player is not ready or already playing
-        if (_media.Duration == -1 || _player.IsPlaying) return;
+        if (_player.State == PlaybackState.Playing) return;
 
         // play the loaded audio file
         _player.Play();
+        
+        // change player state to playing
+        StateChanged(PlayerState.Playing);
     }
 
     /// <summary>
@@ -322,13 +239,16 @@ public class AudioPlayer
     public void Pause()
     {
         // ignore request if player is not initialized
-        if (_player == null || _media == null) return;
+        if (_player == null) return;
 
         // ignore request if player is not currently in playing state
-        if (_player.IsPlaying == false) return;
+        if (_player.State == PlaybackState.Stopped) return;
 
         // pause the current playback
         _player.Pause();
+        
+        // change player state to paused
+        StateChanged(PlayerState.Paused);
     }
 
     /// <summary>
@@ -337,13 +257,16 @@ public class AudioPlayer
     public void Stop()
     {
         // ignore request if player is not initialized
-        if (_player == null || _media == null) return;
+        if (_player == null) return;
 
         // ignore request if player is not currently in playing or paused state
-        if (_player.IsSeekable == false) return;
+        if (_player.State == PlaybackState.Stopped) return;
 
         // stop the current playback
         _player.Stop();
+        
+        // change player state to stopped
+        StateChanged(PlayerState.Stopped);
     }
 
     /// <summary>
@@ -352,10 +275,10 @@ public class AudioPlayer
     public void Rewind()
     {
         // ignore request if player is not initialized
-        if (_player == null || _media == null) return;
+        if (_player == null) return;
 
         // ignore request if player is not currently in playing or paused state
-        if (_player.IsSeekable == false) return;
+        if (_player.State == PlaybackState.Stopped) return;
 
         // rewind player audio duration
         if (_player.Time <= 10000) Time = 0;
@@ -368,13 +291,13 @@ public class AudioPlayer
     public void FastForward()
     {
         // ignore request if player is not initialized
-        if (_player == null || _media == null) return;
+        if (_player == null) return;
 
         // ignore request if player is not currently in playing or paused state
-        if (_player.IsSeekable == false) return;
+        if (_player.State == PlaybackState.Stopped) return;
 
         // fast-forward player position
-        if (_player.Length - Time <= 10000) Time = _player.Length;
+        if (Duration - Time <= 10000) Time = Duration;
         else Time += 10000;
     }
 
