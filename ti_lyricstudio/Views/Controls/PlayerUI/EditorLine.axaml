@@ -72,7 +72,7 @@
 				<!-- Icon to show if current line is linked -->
 				<Path x:Name="Linked" Width="30" Height="30"
 				      Fill="{Binding LineFgBrush}"
-				      Opacity="{Binding TimeOpacity}"
+				      Opacity="{Binding TextOpacity}"
 				      Data="{StaticResource LinkedIcon}">
 				</Path>
 				
@@ -91,11 +91,12 @@
 				</controls:EditorButton>
 				
 				<!-- Label of the Timestamp -->
-				<Panel Grid.Column="1" x:Name="TimestampWrapper" Background="Transparent" MinWidth="{Binding TimestampMinWidth}"
+				<Panel Grid.Column="1" x:Name="TimestampWrapper" Background="Transparent"
+				       MinWidth="{Binding TimestampMinWidth}"
 				       DoubleTapped="LineText_DoubleTapped">
 					<TextBlock x:Name="Timestamp"
 					           Foreground="{Binding LineFgBrush}"
-					           Opacity="{Binding TimeOpacity}"
+					           Opacity="{Binding TextOpacity}"
 					           Margin="14,10,10,10"
 					           TextAlignment="Center" VerticalAlignment="Top"
 					           FontFamily="{StaticResource BarlowCondensed}"

@@ -36,7 +36,6 @@ public partial class EditorViewModel : ViewModelBase
     // index of the currently active (playing) line
     [ObservableProperty]
     private int _activeLineIndex = -1;
-    [ObservableProperty]
     private int _oldIndex = -1;
     
     // property to check if scroll is blocked
@@ -99,7 +98,16 @@ public partial class EditorViewModel : ViewModelBase
         {
             HashSet<Guid> activeLines = [];
             foreach (var line in SelectedLines)
+            {
+                // add selected line to active line list
                 activeLines.Add(line.Data.Guid);
+                
+                // add linked lines to active line list
+                var linkedLines = Lines.Where(l=>
+                    l.Data.ParentGuid == line.Data.ParentGuid);
+                foreach (var linkedLine in linkedLines)
+                    activeLines.Add(linkedLine.Data.Guid);
+            }
 
             // check if no line is selected
             bool noneSelected = SelectedLines.Count == 0;
@@ -129,9 +137,9 @@ public partial class EditorViewModel : ViewModelBase
                 // unmark all line as inactive
                 foreach (var line in Lines)
                     line.Active = false;
-
                 break;
             case PlayerState.Paused:
+                _oldIndex = -1;
                 break;
             default:
                 // mark all line as active
@@ -141,7 +149,6 @@ public partial class EditorViewModel : ViewModelBase
                 // reset active line index
                 ActiveLineIndex = -1;
                 _oldIndex = -1;
-
                 break;
         }
     }
@@ -160,7 +167,7 @@ public partial class EditorViewModel : ViewModelBase
         }
             
         // skip if index is not changed
-        if (newIndex == _oldIndex) return;
+        if (_oldIndex != -1 && newIndex == _oldIndex) return;
 
         // unmark last line as inactive
         if (_oldIndex >= 0) Lines[_oldIndex].Active = false;
@@ -198,8 +205,8 @@ public partial class EditorViewModel : ViewModelBase
         if (_playingBeforeEdit)
         {
             _player.Play();
-            ActiveLineIndex -= 1;
-            _oldIndex -= 1;
+            ActiveLineIndex = -1;
+            _oldIndex = -1;
             _playingBeforeEdit = false;
         }
         

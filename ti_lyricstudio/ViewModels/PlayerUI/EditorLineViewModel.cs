@@ -71,8 +71,6 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // Checks if current line is playing line.
     [ObservableProperty]
     private bool _active = true;
-    // Checks if current line is selected or editing.
-    private bool Busy => LineState is EditorLineState.Selected or EditorLineState.Editing;
     // Checks if current line is selected.
     public bool Selected => LineState == EditorLineState.Selected;
     // Checks if current line is editing.
@@ -87,12 +85,9 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // gradient color of the line
     public Color GradientStop1 => new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
     public Color GradientStop2 => new(210, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
-    // properties for AutoScrollTextBlock
-    public bool ScrollActive => Active && IsPlaying != Busy;
     public double ScrollOverflow => Selected ? 190d : 0d;
-    // opacity of the TextBlock of timestamp and text 
-    public double TimeOpacity => Active ? (IsPlaying != Busy ? 1d : 0.4d) : 0.4d;
-    public double TextOpacity => Active ? 1d : 0.4d;
+    // opacity of the TextBlock of timestamp and text
+    public double TextOpacity => Active ? 1d : (IsNotStopped && Selected ? 0.6d : 0.4d);
     
     // property to check if player is playing audio
     public bool IsPlaying => Parent.PlayerState == PlayerState.Playing;
@@ -104,8 +99,6 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // events to subscribe state changes
     partial void OnActiveChanged(bool value)
     {
-        OnPropertyChanged(nameof(ScrollActive));
-        OnPropertyChanged(nameof(TimeOpacity));
         OnPropertyChanged(nameof(TextOpacity));
     }
 
@@ -134,7 +127,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         OnPropertyChanged(nameof(LineFgBrush));
         OnPropertyChanged(nameof(ScrollOverflow));
         OnPropertyChanged(nameof(Selected));
-        OnPropertyChanged(nameof(TimeOpacity));
+        OnPropertyChanged(nameof(TextOpacity));
     }
     
     private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
@@ -143,8 +136,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActionBarVisible));
         OnPropertyChanged(nameof(IsPlaying));
         OnPropertyChanged(nameof(IsNotStopped));
-        OnPropertyChanged(nameof(ScrollActive));
-        OnPropertyChanged(nameof(TimeOpacity));
+        OnPropertyChanged(nameof(TextOpacity));
     }
 
     public EditorLineViewModel(EditorViewModel sender, FlattenedLyricData line)
