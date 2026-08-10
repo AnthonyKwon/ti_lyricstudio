@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="30"
+   height="30"
+   id="screenshot-251b980c-5aac-8038-8008-5c2dcc034cca"
+   viewBox="0 0 30 30"
+   fill="none"
+   version="1.1"
+   sodipodi:docname="MoveLineUp.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs8" />
+  <sodipodi:namedview
+     id="namedview8"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="12.604154"
+     inkscape:cx="9.0843067"
+     inkscape:cy="14.677701"
+     inkscape:window-width="1470"
+     inkscape:window-height="891"
+     inkscape:window-x="0"
+     inkscape:window-y="37"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="screenshot-251b980c-5aac-8038-8008-5c2dcc034cca" />
+  <path
+     style="baseline-shift:baseline;display:inline;overflow:visible;vector-effect:none;fill:#1f1f1f;enable-background:accumulate;stop-color:#000000;stop-opacity:1;opacity:1"
+     d="M 15,6.3417969 4.4511719,19.234375 7.5488281,21.765625 15,12.658203 l 7.451172,9.107422 3.097656,-2.53125 z"
+     id="path3" />
+</svg>

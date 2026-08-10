@@ -15,6 +15,51 @@
 		<conv:LyricTimeConverter x:Key="LyricTimeConverter"/>
 	</UserControl.Resources>
 	
+	<UserControl.Styles>
+		<!-- multibinding rule of link status icon -->
+		<Style Selector="Path#Linked">
+			<Setter Property="IsVisible">
+				<MultiBinding Converter="{x:Static BoolConverters.And}">
+					<!-- show link indicator when current line is linked and -->
+					<Binding Path="Data.Linked"/>
+					<MultiBinding Converter="{x:Static BoolConverters.Or}">
+						<!--  line is not selected while player is not playing audio or -->
+						<MultiBinding Converter="{x:Static BoolConverters.And}">
+							<Binding Path="!IsPlaying"/>
+							<Binding Path="!Selected"/>
+						</MultiBinding>
+						<!-- always while player is playing audio -->
+						<MultiBinding Converter="{x:Static BoolConverters.And}">
+							<Binding Path="IsPlaying"/>
+						</MultiBinding>
+					</MultiBinding>
+				</MultiBinding>
+			</Setter>
+		</Style>
+		
+		<!-- custom styles for all action buttons -->
+		<Style Selector="controls|EditorButton">
+			<Setter Property="Width" Value="30"/>
+			<Setter Property="Height" Value="{Binding CalculatedHeight}"/>
+		</Style>
+		<Style Selector="controls|EditorButton:pointerover">
+			<Setter Property="Opacity" Value="0.55"/>
+		</Style>
+		<Style Selector="controls|EditorButton:pressed">
+			<Setter Property="Opacity" Value="1.0"/>
+			<Setter Property="Background" Value="{Binding LineFgBrush}"/>
+			<Setter Property="Foreground" Value="{Binding LineBgBrush}"/>
+		</Style>
+		
+		<!-- set link action button icon by line link state -->
+		<Style Selector="controls|EditorButton#LinkActionBtn">
+			<Setter Property="Icon" Value="{StaticResource LinkLineBtnIcon}"/>
+		</Style>
+		<Style Selector="controls|EditorButton#LinkActionBtn.Linked">
+			<Setter Property="Icon" Value="{StaticResource UnlinkLineBtnIcon}"/>
+		</Style>
+	</UserControl.Styles>
+	
 	<Border
 		Background="{Binding LineBgBrush}"
 		CornerRadius="4"  Focusable="True"
@@ -23,8 +68,30 @@
 		PointerPressed="EditorLine_PointerPressed"
 		MinHeight="{x:Static vm:EditorLineViewModel.LineHeight}">
 		<Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-			<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="Auto,30">
-				<Panel Grid.Column="0" x:Name="TimestampWrapper" Background="Transparent" MinWidth="{Binding TimestampMinWidth}"
+			<Grid Grid.Column="0" x:Name="TimeBar" ColumnDefinitions="30,Auto">
+				<!-- Icon to show if current line is linked -->
+				<Path x:Name="Linked" Width="30" Height="30"
+				      Fill="{Binding LineFgBrush}"
+				      Opacity="{Binding TimeOpacity}"
+				      Data="{StaticResource LinkedIcon}">
+				</Path>
+				
+				<!-- Button to link all selected lines -->
+				<!-- Add 1px bottom margin to match height with Time text -->
+				<controls:EditorButton Grid.Column="0" x:Name="LinkActionBtn"
+				                       Classes.Linked="{Binding Data.Linked}"
+				                       CornerRadius="3,0,0,3"
+				                       Click="LineButton_Click">
+					<controls:EditorButton.IsVisible>
+						<MultiBinding Converter="{x:Static BoolConverters.And}">
+							<Binding Path="Selected"/>
+							<Binding Path="!IsPlaying"/>
+						</MultiBinding>
+					</controls:EditorButton.IsVisible>
+				</controls:EditorButton>
+				
+				<!-- Label of the Timestamp -->
+				<Panel Grid.Column="1" x:Name="TimestampWrapper" Background="Transparent" MinWidth="{Binding TimestampMinWidth}"
 				       DoubleTapped="LineText_DoubleTapped">
 					<TextBlock x:Name="Timestamp"
 					           Foreground="{Binding LineFgBrush}"
@@ -41,7 +108,9 @@
 						</TextBlock.Transitions>
 					</TextBlock>
 				</Panel>
-				<TextBox Grid.Column="0" x:Name="TimeInput" BorderThickness="0"
+				
+				<!-- TextBox of the timestamp -->
+				<TextBox Grid.Column="1" x:Name="TimeInput" BorderThickness="0"
 				         Background="{Binding FgBrush}"
 				         Foreground="{Binding BgBrush}"
 				         CaretBrush="{Binding BgBrush}"
@@ -67,19 +136,6 @@
 						</Style>
 					</TextBox.Styles>
 				</TextBox>
-				<!-- Add 1px bottom margin to match height with Time text -->
-				<controls:EditorButton Grid.Column="1" x:Name="AddLinkedLine" Width="30" Height="29"
-				                       Click="LineButton_Click"
-				                       Margin="0,0,0,1"
-				                       Background="{Binding LineBgBrush}"
-				                       Icon="{StaticResource AddLinkedLineIcon}">
-					<controls:EditorButton.IsVisible>
-						<MultiBinding Converter="{x:Static BoolConverters.And}">
-							<Binding Path="Selected"/>
-							<Binding Path="!IsPlaying"/>
-						</MultiBinding>
-					</controls:EditorButton.IsVisible>
-				</controls:EditorButton>
 			</Grid>
 			<Grid Grid.Column="1" x:Name="TextBar" ColumnDefinitions="*"
 			      HorizontalAlignment="Stretch">
@@ -133,27 +189,27 @@
 						</LinearGradientBrush>
 					</Border.Background>
 					<StackPanel Orientation="Horizontal" Spacing="4"
-					            HorizontalAlignment="Right" Margin="8, 0, 8, 2">
-						<controls:EditorButton x:Name="AddRowBtn" Width="30" Height="30"
+					            HorizontalAlignment="Right" Margin="0, 0, 8, 0">
+						<controls:EditorButton x:Name="AddRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Icon="{StaticResource AddRowIcon}"/>
-						<controls:EditorButton x:Name="AppendClipboardRowBtn" Width="30" Height="30"
+						                       Icon="{StaticResource AddLineBtnIcon}"/>
+						<controls:EditorButton x:Name="AppendClipboardRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Icon="{StaticResource AppendClipboardRowIcon}"/>
-						<controls:EditorButton x:Name="DeleteRowBtn" Width="30" Height="30"
+						                       Icon="{StaticResource AppendClipboardBtnIcon}"/>
+						<controls:EditorButton x:Name="DeleteRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Icon="{StaticResource DeleteRowIcon}"/>
-						<controls:EditorButton x:Name="MoveRowUpBtn" Width="30" Height="30"
+						                       Icon="{StaticResource DeleteLineBtnIcon}"/>
+						<controls:EditorButton x:Name="MoveRowUpBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Icon="{StaticResource MoveRowUpIcon}"/>
-						<controls:EditorButton x:Name="MoveRowDownBtn" Width="30" Height="30"
+						                       Icon="{StaticResource MoveLineUpBtnIcon}"/>
+						<controls:EditorButton x:Name="MoveRowDownBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Icon="{StaticResource MoveRowDownIcon}"/>
+						                       Icon="{StaticResource MoveLineDownBtnIcon}"/>
 					</StackPanel>
 				</Border>
 			</Grid>

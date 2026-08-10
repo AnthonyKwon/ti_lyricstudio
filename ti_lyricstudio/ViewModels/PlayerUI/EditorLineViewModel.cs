@@ -61,6 +61,9 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     [ObservableProperty]
     private EditorLineState _lineState = EditorLineState.Normal;  // state of the current line
     
+    // property to check visibility of link icon
+    public bool LinkIconVisible => Data.Linked && ((!IsPlaying && Selected) || IsPlaying);
+    
     // edit target of the line
     [ObservableProperty]
     private EditorEditTarget _editTarget = EditorEditTarget.Time;
@@ -91,10 +94,10 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public double TimeOpacity => Active ? (IsPlaying != Busy ? 1d : 0.4d) : 0.4d;
     public double TextOpacity => Active ? 1d : 0.4d;
     
-    //
+    // property to check if player is playing audio
     public bool IsPlaying => Parent.PlayerState == PlayerState.Playing;
 
-    //
+    // property to check if player is not stopped
     public bool IsNotStopped => Parent.PlayerState != PlayerState.Stopped &&
                                 Parent.PlayerState != PlayerState.Nothing;
     
