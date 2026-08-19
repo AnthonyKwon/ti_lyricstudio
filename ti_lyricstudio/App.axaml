@@ -30,6 +30,7 @@
 				<ResourceInclude Source="/Views/Controls/PlayerUI/WindowButton.axaml"/>
 			</ResourceDictionary.MergedDictionaries>
 
+			<FontFamily x:Key="Pretendard">avares://ti_lyricstudio/Assets/Fonts/Pretendard#Pretendard</FontFamily>
 			<FontFamily x:Key="BarlowCondensed">avares://ti_lyricstudio/Assets/Fonts/Barlow#Barlow Condensed</FontFamily>
 		</ResourceDictionary>
 	</Application.Resources>
