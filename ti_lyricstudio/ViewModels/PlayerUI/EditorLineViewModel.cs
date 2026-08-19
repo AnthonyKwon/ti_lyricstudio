@@ -7,7 +7,7 @@ using ti_lyricstudio.States;
 
 namespace ti_lyricstudio.ViewModels;
 
-public partial class EditorLineViewModel: ViewModelBase, IDisposable
+public partial class EditorLineViewModel: ViewModelBase, IDisposable, IMeasuredItem
 {
     // parent editor that created this line
     public readonly EditorViewModel Parent;

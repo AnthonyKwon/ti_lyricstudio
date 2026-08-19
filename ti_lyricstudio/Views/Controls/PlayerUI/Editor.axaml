@@ -51,6 +51,13 @@
 	         Padding="0"
 	         SelectionMode="Single"
 	         ScrollViewer.VerticalScrollBarVisibility="Auto">
+		<ListBox.ItemsPanel>
+			<ItemsPanelTemplate>
+				<!-- virtualizing panel that positions lines by their calculated height -->
+				<controls:MeasuredVirtualizingPanel
+					DefaultItemHeight="{x:Static vm:EditorLineViewModel.LineHeight}"/>
+			</ItemsPanelTemplate>
+		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>

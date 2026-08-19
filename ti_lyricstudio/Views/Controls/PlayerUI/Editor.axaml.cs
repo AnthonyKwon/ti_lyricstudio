@@ -119,64 +119,45 @@ public partial class Editor : UserControl
             SubscribeNewLines(_viewModel.Lines);
     }
 
-    private double GetLineVisualPos(int index)
-    {
-        // ignore when viewmodel is not initialized
-        if (_viewModel?.Lines == null) return 0;
-        
-        // calculate line position by iterating lines until index
-        double pos = 0;
-        for (int i = 0; i < index && i < _viewModel.Lines.Count; i++)
-            pos += _viewModel.Lines[i].Attached 
-                ? _viewModel.Lines[i].CalculatedHeight
-                : EditorLineViewModel.LineHeight;
-        return pos;
-    }
-
-    //TODO: fix misalignment when used with virtualization
-    private int GetLineIndexByVisualPos(double pos)
-    {
-        // ignore when viewmodel is not initialized
-        if (_viewModel?.Lines == null) return 0;
-
-        // calculate index back by iterating lines until position
-        double a = 0;
-        for (int i = 0; i < _viewModel.Lines.Count; i++)
-        {
-            if (a >= pos) return i;
-            a += _viewModel.Lines[i].Attached 
-                ? _viewModel.Lines[i].CalculatedHeight
-                : EditorLineViewModel.LineHeight;
-        }
-        
-        // return maximum index when iteration exited without return
-        return _viewModel.Lines.Count - 1;
-    }
+    // panel of the EditorView, which knows the exact offset of every line
+    private MeasuredVirtualizingPanel? LinePanel => EditorView.ItemsPanelRoot as MeasuredVirtualizingPanel;
 
     private void UpdateScrollPosition()
     {
         // ignore when viewmodel is not initialized or scroll is blocked
         if (_viewModel?.Lines == null || _viewModel.ScrollBlocked) return;
-        
-        // ignore when scrollViewer is not assigned
-        if (_scrollViewer == null) return;
 
-        // define variable for line visibility detection
-        int firstLine = GetLineIndexByVisualPos(_scrollViewer.Offset.Y);
-        int lastLine = GetLineIndexByVisualPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
-        Console.WriteLine($"firstLine: {_scrollViewer.Offset.Y}({_viewModel.Lines[firstLine].Attached}, {_viewModel.Lines[firstLine].Data})\n" +
-                          $"lastLine: {_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height}({_viewModel.Lines[lastLine].Attached}, {_viewModel.Lines[lastLine].Data})");
+        // ignore when scrollViewer or panel is not assigned
+        if (_scrollViewer == null || LinePanel is not { } panel) return;
 
-        // check if active line is visible
-        if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
-        
-        // get new position to scroll
-        double maxPos = _scrollViewer.ScrollBarMaximum.Y;
-        double newPos = Math.Min(GetLineVisualPos(Math.Max(0, _viewModel.ActiveLineIndex - 3)), maxPos);
+        // ignore when no line is active
+        int activeLine = _viewModel.ActiveLineIndex;
+        if (activeLine < 0 || activeLine >= _viewModel.Lines.Count) return;
+
+        double viewport = _scrollViewer.Viewport.Height;
+        double offset = _scrollViewer.Offset.Y;
+
+        double activeTop = panel.GetItemOffset(activeLine);
+        double activeBottom = activeTop + panel.GetItemHeight(activeLine);
+
+        // bottom of the 1 lines of headroom kept below the active line
+        int headroom = Math.Min(activeLine + 1, _viewModel.Lines.Count - 1);
+        double headroomBottom = panel.GetItemOffset(headroom) + panel.GetItemHeight(headroom);
+
+        // don't scroll while the active line and its headroom are both inside the viewport
+        if (activeTop >= offset && headroomBottom <= offset + viewport) return;
+
+        // pin the line 3 above the active one to the top of the viewport ...
+        double newPos = panel.GetItemOffset(Math.Max(0, activeLine - 3));
+
+        // ... but never far enough to push the active line out of sight,
+        // which 3 tall lines above it would otherwise do
+        newPos = Math.Min(Math.Max(newPos, activeBottom - viewport), activeTop);
+        newPos = Math.Clamp(newPos, 0, _scrollViewer.ScrollBarMaximum.Y);
 
         // don't scroll if current position is same as new position
-        if (_scrollViewer.Offset.Y - newPos == 0) return;
-        
+        if (Math.Abs(offset - newPos) < 0.5) return;
+
         // scroll to new position
         // workaround: re-assign the current value so scrollViewer aware of it
         _scrollViewer.Offset = _scrollViewer.Offset;
@@ -235,6 +216,10 @@ public partial class Editor : UserControl
             var lineHeight = h3 * (textMeasure.TextLines.Count * 2 + 1);
             line.CalculatedHeight = lineHeight;
         }
+
+        // lines that are not realized have no container to report their new height,
+        // so tell the panel to rebuild its positions from the values just calculated
+        LinePanel?.InvalidateMeasure();
     }
 
     private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)
