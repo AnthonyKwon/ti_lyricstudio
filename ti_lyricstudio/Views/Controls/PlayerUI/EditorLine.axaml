@@ -6,6 +6,8 @@
              xmlns:conv="clr-namespace:ti_lyricstudio.Converters.Editor;assembly=ti_lyricstudio"
              xmlns:controls="using:ti_lyricstudio.Views.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             AttachedToVisualTree="EditorLine_AttachedToVisualTree"
+             DetachedFromVisualTree="EditorLine_DetachedFromVisualTree"
              DataContextChanged="EditorLine_DataContextChanged"
              x:Class="ti_lyricstudio.Views.Controls.EditorLine"
              x:DataType="vm:EditorLineViewModel">

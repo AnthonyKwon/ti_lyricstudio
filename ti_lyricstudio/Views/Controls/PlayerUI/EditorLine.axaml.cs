@@ -20,7 +20,8 @@ public partial class EditorLine : UserControl
         // ignore when line is not valid
         if (DataContext is not EditorLineViewModel viewModel) return;
 
-        viewModel.Measured = true;
+        Console.WriteLine($"Attached Line: {viewModel.Data}");
+        viewModel.Attached = true;
     }
 
     private void EditorLine_DetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -28,7 +29,8 @@ public partial class EditorLine : UserControl
         // ignore when line is not valid
         if (DataContext is not EditorLineViewModel viewModel) return;
 
-        viewModel.Measured = true;
+        Console.WriteLine($"Detached Line: {viewModel.Data}");
+        viewModel.Attached = false;
     }
 
     private void EditorLine_DataContextChanged(object? sender, EventArgs e)

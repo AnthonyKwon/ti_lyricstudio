@@ -119,7 +119,7 @@ public partial class Editor : UserControl
             SubscribeNewLines(_viewModel.Lines);
     }
 
-    private double GetLinePos(int index)
+    private double GetLineVisualPos(int index)
     {
         // ignore when viewmodel is not initialized
         if (_viewModel?.Lines == null) return 0;
@@ -127,12 +127,14 @@ public partial class Editor : UserControl
         // calculate line position by iterating lines until index
         double pos = 0;
         for (int i = 0; i < index && i < _viewModel.Lines.Count; i++)
-            pos += _viewModel.Lines[i].CalculatedHeight;
+            pos += _viewModel.Lines[i].Attached 
+                ? _viewModel.Lines[i].CalculatedHeight
+                : EditorLineViewModel.LineHeight;
         return pos;
     }
 
     //TODO: fix misalignment when used with virtualization
-    private int GetLineIndexByPos(double pos)
+    private int GetLineIndexByVisualPos(double pos)
     {
         // ignore when viewmodel is not initialized
         if (_viewModel?.Lines == null) return 0;
@@ -142,7 +144,9 @@ public partial class Editor : UserControl
         for (int i = 0; i < _viewModel.Lines.Count; i++)
         {
             if (a >= pos) return i;
-            a += _viewModel.Lines[i].CalculatedHeight;
+            a += _viewModel.Lines[i].Attached 
+                ? _viewModel.Lines[i].CalculatedHeight
+                : EditorLineViewModel.LineHeight;
         }
         
         // return maximum index when iteration exited without return
@@ -158,17 +162,17 @@ public partial class Editor : UserControl
         if (_scrollViewer == null) return;
 
         // define variable for line visibility detection
-        int firstLine = GetLineIndexByPos(_scrollViewer.Offset.Y);
-        int lastLine = GetLineIndexByPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
-        Console.WriteLine($"firstLine: {_scrollViewer.Offset.Y}({_viewModel.Lines[firstLine].Measured}, {_viewModel.Lines[firstLine].Data})\n" +
-                          $"lastLine: {_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height}({_viewModel.Lines[lastLine].Measured}, {_viewModel.Lines[lastLine].Data})");
+        int firstLine = GetLineIndexByVisualPos(_scrollViewer.Offset.Y);
+        int lastLine = GetLineIndexByVisualPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
+        Console.WriteLine($"firstLine: {_scrollViewer.Offset.Y}({_viewModel.Lines[firstLine].Attached}, {_viewModel.Lines[firstLine].Data})\n" +
+                          $"lastLine: {_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height}({_viewModel.Lines[lastLine].Attached}, {_viewModel.Lines[lastLine].Data})");
 
         // check if active line is visible
         if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
         
         // get new position to scroll
         double maxPos = _scrollViewer.ScrollBarMaximum.Y;
-        double newPos = Math.Min(GetLinePos(Math.Max(0, _viewModel.ActiveLineIndex - 3)), maxPos);
+        double newPos = Math.Min(GetLineVisualPos(Math.Max(0, _viewModel.ActiveLineIndex - 3)), maxPos);
 
         // don't scroll if current position is same as new position
         if (_scrollViewer.Offset.Y - newPos == 0) return;
@@ -187,6 +191,7 @@ public partial class Editor : UserControl
         // ignore when the viewport is not measured yet
         if (_scrollViewer.Viewport.Width <= 0) return;
 
+        // pre-calculate the constants used by height calculation
         var h3 = EditorLineViewModel.LineHeight / 3;
         foreach (var line in _viewModel.Lines)
         {
@@ -199,7 +204,7 @@ public partial class Editor : UserControl
                 Brushes.Black
             );
             
-            // calculate width of the timebar
+            // calculate width of the timeBar
             // formula: linkIcon(30) + max(minWidth, \lceil measuredWidth \rceil + margin(14 + 10))
             double timeBarWidth = Math.Max(EditorLineViewModel.TimestampMinWidth, Math.Ceiling(timeMeasure.Width) + 24) + 30;
             

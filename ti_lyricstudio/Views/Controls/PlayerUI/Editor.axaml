@@ -51,11 +51,6 @@
 	         Padding="0"
 	         SelectionMode="Single"
 	         ScrollViewer.VerticalScrollBarVisibility="Auto">
-		<ListBox.ItemsPanel>
-			<ItemsPanelTemplate>
-				<StackPanel/>
-			</ItemsPanelTemplate>
-		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>

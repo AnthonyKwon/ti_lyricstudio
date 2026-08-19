@@ -28,8 +28,8 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     [ObservableProperty]
     private double _calculatedHeight = LineHeight;
     
-    //
-    public bool Measured = false;
+    // flag to check if line is attached to visual tree
+    public bool Attached = false;
 
     // minimum width of the timestamp
     public static double TimestampMinWidth
