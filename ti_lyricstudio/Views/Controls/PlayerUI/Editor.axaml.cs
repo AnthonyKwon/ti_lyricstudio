@@ -21,10 +21,16 @@ public partial class Editor : UserControl
 
     // inner ScrollViewer from ListBox template
     private ScrollViewer? _scrollViewer;
-    
+
     // typeface to measure text width
-    private Typeface _timeFontDef = new("Barlow Condensed");
-    private Typeface _textFontDef = new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
+    private Typeface _timeFontDef = new(FindFontFamily("BarlowCondensed"));
+    private Typeface _textFontDef = new(FindFontFamily("Pretendard"));
+
+    // resolve a FontFamily from the application resources to measure with the rendered font
+    private static FontFamily FindFontFamily(string key) =>
+        Application.Current?.TryFindResource(key, out object? font) == true && font is FontFamily family
+            ? family
+            : FontFamily.Default;
 
 
     public Editor()
@@ -125,6 +131,7 @@ public partial class Editor : UserControl
         return pos;
     }
 
+    //TODO: fix misalignment when used with virtualization
     private int GetLineIndexByPos(double pos)
     {
         // ignore when viewmodel is not initialized
@@ -153,6 +160,8 @@ public partial class Editor : UserControl
         // define variable for line visibility detection
         int firstLine = GetLineIndexByPos(_scrollViewer.Offset.Y);
         int lastLine = GetLineIndexByPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
+        Console.WriteLine($"firstLine: {_scrollViewer.Offset.Y}({_viewModel.Lines[firstLine].Measured}, {_viewModel.Lines[firstLine].Data})\n" +
+                          $"lastLine: {_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height}({_viewModel.Lines[lastLine].Measured}, {_viewModel.Lines[lastLine].Data})");
 
         // check if active line is visible
         if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
@@ -175,6 +184,10 @@ public partial class Editor : UserControl
         // ignore when workspace is not ready
         if (_viewModel?.Lines == null || _scrollViewer == null) return;
 
+        // ignore when the viewport is not measured yet
+        if (_scrollViewer.Viewport.Width <= 0) return;
+
+        var h3 = EditorLineViewModel.LineHeight / 3;
         foreach (var line in _viewModel.Lines)
         {
             // get text width from current content
@@ -186,10 +199,13 @@ public partial class Editor : UserControl
                 Brushes.Black
             );
             
-            // calculate maximum width
-            double maxWidth = _scrollViewer.Viewport.Width
-                              - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 24)
-                              - 60;  // 30 (Button) + 10 (ColumnSpacing) + 10 (ListBoxItem margin) + 10 (Text margin)
+            // calculate width of the timebar
+            // formula: linkIcon(30) + max(minWidth, \lceil measuredWidth \rceil + margin(14 + 10))
+            double timeBarWidth = Math.Max(EditorLineViewModel.TimestampMinWidth, Math.Ceiling(timeMeasure.Width) + 24) + 30;
+            
+            // calculate maximum width left for the text
+            // formula: viewport - timeArea - margin(10) - columnSpacing(10) - textMargin(10)
+            double maxWidth = _scrollViewer.Viewport.Width - timeBarWidth - 30;
 
             // create TextLayout to measure height
             TextLayout textMeasure = new(
@@ -198,10 +214,21 @@ public partial class Editor : UserControl
                 EditorLineViewModel.FontSize,
                 Brushes.Black,
                 textWrapping: TextWrapping.Wrap,
-                maxWidth: maxWidth
+                maxWidth: maxWidth,
+                lineHeight: EditorLineViewModel.InnerLineHeight
             );
-                
-            line.CalculatedHeight = EditorLineViewModel.CalculateLineHeight(textMeasure.Height);
+            
+            /*
+             * calculate the line height from measured text line count
+             * formula:
+             * f(x) = h + \frac{2h}{3}(x - 1)
+             *      = h[1 + \frac{2}{3}(x - 1)]
+             *      = h[1 + \frac{2x}{3} - \frac{2}{3}] = h(\frac{2x + 3 - 2}{3})
+             *      = h(\frac{2x + 1}{3}) = \frac{h}{3}(2x + 1)
+             * \therefore f(x) = \frac{h}{3}(2x + 1)
+            **/
+            var lineHeight = h3 * (textMeasure.TextLines.Count * 2 + 1);
+            line.CalculatedHeight = lineHeight;
         }
     }
 

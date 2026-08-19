@@ -8,7 +8,7 @@
         x:Class="ti_lyricstudio.Views.PlayerUIWindow"
         x:DataType="vm:PlayerUIWindowViewModel"
         Closing="Window_OnClosing"
-        FontFamily="{x:Static FontFamily.Default}"
+        FontFamily="{StaticResource Pretendard}"
         Title="ti:lyricstudio"
 		MinWidth="1280" MinHeight="720"
 		Width="1280" Height="720">

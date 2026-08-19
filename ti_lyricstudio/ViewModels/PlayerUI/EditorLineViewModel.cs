@@ -24,25 +24,12 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public static double InnerLineHeight = Math.Floor(AppConfig.Data.Editor.Height * 2 / 3);
     public static double FontSize = AppConfig.Data.Editor.FontSize;
 
+    // calculated line height (can be used regardless of virtualization state)
     [ObservableProperty]
     private double _calculatedHeight = LineHeight;
     
-    public static double CalculateLineHeight(double height)
-    {
-        // return minimum height if line is not correctly measured yet
-        if (double.IsNaN(height) || double.IsInfinity(height)) return LineHeight;
-        
-        // return minimum height if it's one-line
-        height -= LineHeight;
-        if (height <= 0)
-            return LineHeight;
-        
-        // calculate the line count by division
-        // subtract 0.05 to prevent value go over due to render-level issue
-        height = Math.Ceiling((height - 0.05d) / InnerLineHeight);
-
-        return LineHeight + (height * InnerLineHeight);
-    }
+    //
+    public bool Measured = false;
 
     // minimum width of the timestamp
     public static double TimestampMinWidth

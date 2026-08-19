@@ -9,7 +9,7 @@
              AttachedToVisualTree="Editor_AttachedToVisualTree"
              DetachedFromVisualTree="Editor_DetachedFromVisualTree"
              SizeChanged="Editor_SizeChanged"
-             FontFamily="{x:Static FontFamily.Default}"
+             FontFamily="{StaticResource Pretendard}"
              x:Class="ti_lyricstudio.Views.Controls.Editor"
 			 x:DataType="vm:EditorViewModel">
 	
@@ -51,6 +51,11 @@
 	         Padding="0"
 	         SelectionMode="Single"
 	         ScrollViewer.VerticalScrollBarVisibility="Auto">
+		<ListBox.ItemsPanel>
+			<ItemsPanelTemplate>
+				<StackPanel/>
+			</ItemsPanelTemplate>
+		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>
