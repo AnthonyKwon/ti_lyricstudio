@@ -10,7 +10,7 @@ public class AppConfig
     {
         public uint CacheSize { get; set; } = 1000;
         public bool Mute { get; set; } = false;
-        public long SyncOffset { get; set; } = 0;
+        public long SyncOffset { get; set; } = 16;
         public int Volume { get; set; } = 100;
     }
     public PlayerConfig Player = new();

@@ -37,6 +37,9 @@ public partial class EditorViewModel : ViewModelBase
     [ObservableProperty]
     private int _activeIndexStart = -1;
     public int ActiveIndexEnd = -1;
+
+    // lyrics sync offset (in milliseconds)
+    private long syncOffset = 16;
     
     // property to check if scroll is blocked
     [ObservableProperty]
@@ -56,14 +59,20 @@ public partial class EditorViewModel : ViewModelBase
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
     }
 
-    private void FileOpenStateChanged(object? sender, bool newState)
+    private void FileOpenStateChanged(object? sender, bool opened)
     {
-        if (newState)
-        {
-            // flatten the opened file
-            Lines = LyricData.Flat(this, _file.Lines);
-        }
-    }
+        if (!opened) return;
+        
+        // flatten the opened file
+        Lines = LyricData.Flat(this, _file.Lines);
+        
+        // get sync offset of the current file
+        var rawFileSyncOffset = _file.Headers.Where(h => h.Type == LyricHeader.HeaderType.Offset)
+            .FirstOrDefault(defaultValue: new LyricHeader("offset", "0"));
+        long.TryParse(rawFileSyncOffset?.Value ?? string.Empty, out var fileSyncOffset);
+        // set sync offset to new value
+        syncOffset = fileSyncOffset + AppConfig.Data.Player.SyncOffset;
+}
 
     public void SelectLine(EditorLineViewModel line)
     {
@@ -163,12 +172,11 @@ public partial class EditorViewModel : ViewModelBase
         // find the current line
         int newStartIndex = -1;
         int newEndIndex = -1;
-        int lookAheadTime = 16;  // look ahead time (in milliseconds)
         for (int i = 0; i < Lines.Count; i++)
         {
             if (Lines[i].Data.Time.Empty) continue;
 
-            if (Lines[i].Data.Time.TotalMillisecond <= _player.Time + lookAheadTime)
+            if (Lines[i].Data.Time.TotalMillisecond <= _player.Time + syncOffset)
             {
                 if (newStartIndex == -1 || !Lines[i].Data.Time.Equals(Lines[newStartIndex].Data.Time))
                     newStartIndex = newEndIndex = i;
