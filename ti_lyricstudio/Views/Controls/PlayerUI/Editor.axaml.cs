@@ -116,7 +116,16 @@ public partial class Editor : UserControl
                 Dispatcher.UIThread.Invoke(UpdateScrollPosition);
         }
         else if (e.PropertyName == nameof(EditorViewModel.Lines))
+        {
+            // change line subscription to new file
             SubscribeNewLines(_viewModel.Lines);
+        
+            // scroll viewport to top
+            if (_scrollViewer != null) {
+                _scrollViewer.Offset = _scrollViewer.Offset;
+                _scrollViewer.Offset = new Vector(0, 0);
+            }
+        }
     }
 
     // panel of the EditorView, which knows the exact offset of every line
