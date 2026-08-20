@@ -15,22 +15,6 @@ public partial class EditorLine : UserControl
     
     public EditorLine() => InitializeComponent();
 
-    private void EditorLine_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
-    {
-        // ignore when line is not valid
-        if (DataContext is not EditorLineViewModel viewModel) return;
-
-        viewModel.Attached = true;
-    }
-
-    private void EditorLine_DetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
-    {
-        // ignore when line is not valid
-        if (DataContext is not EditorLineViewModel viewModel) return;
-
-        viewModel.Attached = false;
-    }
-
     private void EditorLine_DataContextChanged(object? sender, EventArgs e)
     {
         // ignore when line is not valid
