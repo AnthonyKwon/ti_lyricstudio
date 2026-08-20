@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace ti_lyricstudio.Models;
 
-public class AudioInfo(string title, string artist, string album, Bitmap artwork) : IAudioInfo
+public class AudioInfo(string title, string artist, string album, Bitmap? artwork) : IAudioInfo
 {
     // title of the current media
     public string Title { get; } = title;
@@ -19,10 +19,10 @@ public class AudioInfo(string title, string artist, string album, Bitmap artwork
     public string Album { get; } = album;
 
     // artwork of the current media
-    public Bitmap Artwork { get; } = artwork;
+    public Bitmap? Artwork { get; } = artwork;
 
     // create empty AudioInfo object
-    public AudioInfo() : this("Unknown Song", "Unknown Artist", "Unknown Album", new("/Assets/Images/UnknownArtwork.png")) {}
+    public AudioInfo() : this("Unknown Song", "Unknown Artist", "Unknown Album", null) {}
 
     // create new AudioInfo object with artwork
 
@@ -40,6 +40,10 @@ public class AudioInfo(string title, string artist, string album, Bitmap artwork
         string artist = file.Tag.FirstPerformer;
         string album = file.Tag.Album;
 
+        // return AudioInfo without artwork when none exists
+        if (file.Tag.Pictures.Length == 0)
+            return new AudioInfo(title, artist, album, null);
+        
         // parse raw first artwork data from tag
         byte[] rawArtwork = file.Tag.Pictures[0].Data.Data;
         MemoryStream rawArtworkStream = new(rawArtwork);

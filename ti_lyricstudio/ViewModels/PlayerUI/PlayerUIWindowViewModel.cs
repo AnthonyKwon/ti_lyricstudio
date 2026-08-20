@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using CommunityToolkit.Mvvm.Input;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
@@ -135,7 +136,8 @@ public partial class PlayerUIWindowViewModel : ViewModelBase
         IAudioInfo info = AudioInfo.Parse(audioPath);
         PlayerDataContext.SongTitle = info.Title;
         PlayerDataContext.SongAlbumInfo = $"{info.Artist} – {info.Album}";
-        PlayerDataContext.SongArtwork = SongArtwork = info.Artwork;
+        if (info.Artwork != null) PlayerDataContext.SongArtwork = SongArtwork = info.Artwork;
+        else PlayerDataContext.SongArtwork = new Bitmap(AssetLoader.Open(new Uri("avares://ti_lyricstudio/Assets/Images/noartwork.png")));
 
         // register event handler for line data update
         _file.ModifyStateChanged += OnLyricModified;
