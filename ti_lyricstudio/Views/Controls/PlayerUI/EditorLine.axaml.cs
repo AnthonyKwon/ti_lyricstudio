@@ -20,7 +20,6 @@ public partial class EditorLine : UserControl
         // ignore when line is not valid
         if (DataContext is not EditorLineViewModel viewModel) return;
 
-        Console.WriteLine($"Attached Line: {viewModel.Data}");
         viewModel.Attached = true;
     }
 
@@ -29,7 +28,6 @@ public partial class EditorLine : UserControl
         // ignore when line is not valid
         if (DataContext is not EditorLineViewModel viewModel) return;
 
-        Console.WriteLine($"Detached Line: {viewModel.Data}");
         viewModel.Attached = false;
     }
 
