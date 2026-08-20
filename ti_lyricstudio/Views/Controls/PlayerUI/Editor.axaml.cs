@@ -108,7 +108,7 @@ public partial class Editor : UserControl
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         // changed property is ActiveLineIndex
-        if (e.PropertyName == nameof(EditorViewModel.ActiveLineIndex))
+        if (e.PropertyName == nameof(EditorViewModel.ActiveIndexStart))
         {
             if (Dispatcher.UIThread.CheckAccess())
                 UpdateScrollPosition();
@@ -121,6 +121,7 @@ public partial class Editor : UserControl
             SubscribeNewLines(_viewModel.Lines);
         
             // scroll viewport to top
+            // workaround: re-assign the current value so scrollViewer aware of it
             if (_scrollViewer != null) {
                 _scrollViewer.Offset = _scrollViewer.Offset;
                 _scrollViewer.Offset = new Vector(0, 0);
@@ -140,24 +141,23 @@ public partial class Editor : UserControl
         if (_scrollViewer == null || LinePanel is not { } panel) return;
 
         // ignore when no line is active
-        int activeLine = _viewModel.ActiveLineIndex;
-        if (activeLine < 0 || activeLine >= _viewModel.Lines.Count) return;
+        if (_viewModel.ActiveIndexStart < 0 || _viewModel.ActiveIndexStart >= _viewModel.Lines.Count) return;
 
         double viewport = _scrollViewer.Viewport.Height;
         double offset = _scrollViewer.Offset.Y;
 
-        double activeTop = panel.GetItemOffset(activeLine);
-        double activeBottom = activeTop + panel.GetItemHeight(activeLine);
+        double activeTop = panel.GetItemOffset(_viewModel.ActiveIndexStart);
+        double activeBottom = activeTop + panel.GetItemHeight(_viewModel.ActiveIndexEnd);
 
         // bottom of the 1 lines of headroom kept below the active line
-        int headroom = Math.Min(activeLine + 1, _viewModel.Lines.Count - 1);
+        int headroom = Math.Min(_viewModel.ActiveIndexStart + 1, _viewModel.Lines.Count - 1);
         double headroomBottom = panel.GetItemOffset(headroom) + panel.GetItemHeight(headroom);
 
         // don't scroll while the active line and its headroom are both inside the viewport
         if (activeTop >= offset && headroomBottom <= offset + viewport) return;
 
         // pin the line 3 above the active one to the top of the viewport ...
-        double newPos = panel.GetItemOffset(Math.Max(0, activeLine - 3));
+        double newPos = panel.GetItemOffset(Math.Max(0, _viewModel.ActiveIndexStart - 3));
 
         // ... but never far enough to push the active line out of sight,
         // which 3 tall lines above it would otherwise do

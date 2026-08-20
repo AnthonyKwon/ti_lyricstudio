@@ -80,6 +80,8 @@ public partial record struct LyricTime(int Minute, int Second, int Millisecond)
             return Comparator.RightIsBigger;
         return Comparator.BothAreSame;
     }
+    
+    public bool Equals(LyricTime? other) => TotalMillisecond == other?.TotalMillisecond;
 
     /// <summary>
     /// Create <see cref="LyricTime"/> object from time

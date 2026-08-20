@@ -35,8 +35,8 @@ public partial class EditorViewModel : ViewModelBase
         
     // index of the currently active (playing) line
     [ObservableProperty]
-    private int _activeLineIndex = -1;
-    private int _oldIndex = -1;
+    private int _activeIndexStart = -1;
+    public int ActiveIndexEnd = -1;
     
     // property to check if scroll is blocked
     [ObservableProperty]
@@ -132,14 +132,18 @@ public partial class EditorViewModel : ViewModelBase
             case PlayerState.Playing:
                 // reset active line when player was stopped
                 if (oldState == PlayerState.Stopped)
-                    ActiveLineIndex = -1;
+                {
+                    ActiveIndexStart = -1;
+                    ActiveIndexEnd = -1;
+                }
 
                 // unmark all line as inactive
                 foreach (var line in Lines)
                     line.Active = false;
                 break;
             case PlayerState.Paused:
-                _oldIndex = -1;
+                ActiveIndexStart = -1;
+                ActiveIndexEnd = -1;
                 break;
             default:
                 // mark all line as active
@@ -147,8 +151,8 @@ public partial class EditorViewModel : ViewModelBase
                     line.Active = true;
 
                 // reset active line index
-                ActiveLineIndex = -1;
-                _oldIndex = -1;
+                ActiveIndexStart = -1;
+                ActiveIndexEnd = -1;
                 break;
         }
     }
@@ -157,27 +161,42 @@ public partial class EditorViewModel : ViewModelBase
     public void Tick()
     {
         // find the current line
-        int newIndex = -1;
+        int newStartIndex = -1;
+        int newEndIndex = -1;
         int lookAheadTime = 16;  // look ahead time (in milliseconds)
         for (int i = 0; i < Lines.Count; i++)
         {
+            if (Lines[i].Data.Time.Empty) continue;
+
             if (Lines[i].Data.Time.TotalMillisecond <= _player.Time + lookAheadTime)
-                newIndex = i;
+            {
+                if (newStartIndex == -1 || !Lines[i].Data.Time.Equals(Lines[newStartIndex].Data.Time))
+                    newStartIndex = newEndIndex = i;
+                else newEndIndex = i;
+            }
             else break;
         }
             
         // skip if index is not changed
-        if (_oldIndex != -1 && newIndex == _oldIndex) return;
+        if (newStartIndex == ActiveIndexStart) return;
 
         // unmark last line as inactive
-        if (_oldIndex >= 0) Lines[_oldIndex].Active = false;
-            
+        if (ActiveIndexStart >= 0)
+        {
+            for (var i = ActiveIndexStart; i <= ActiveIndexEnd; i++)
+                Lines[i].Active = false;
+        }
+
         // mark current line as active
-        if (newIndex >= 0) Lines[newIndex].Active = true;
+        if (newStartIndex >= 0)
+        {
+            for (var i = newStartIndex; i <= newEndIndex; i++)
+                Lines[i].Active = true;
+        }
 
         // set new active line based on current index
-        ActiveLineIndex = newIndex;
-        _oldIndex = newIndex;
+        ActiveIndexStart = newStartIndex;
+        ActiveIndexEnd = newEndIndex;
     }
 
     public void OnEditEnter(EditorLineViewModel line, EditorEditTarget target)
@@ -205,8 +224,7 @@ public partial class EditorViewModel : ViewModelBase
         if (_playingBeforeEdit)
         {
             _player.Play();
-            ActiveLineIndex = -1;
-            _oldIndex = -1;
+            ActiveIndexStart = ActiveIndexEnd = -1;
             _playingBeforeEdit = false;
         }
         
@@ -332,6 +350,7 @@ public partial class EditorViewModel : ViewModelBase
                 {
                     foreach (var line in LyricData.Flat(this, newLine))
                         Lines.Insert(index, line);
+                    index++;
                 }
             }
             catch (Exception ex)
@@ -340,25 +359,25 @@ public partial class EditorViewModel : ViewModelBase
                 Console.Error.WriteLine($"This line will be interpreted as plain-text due to error.\nStack trace:\n{ex.Message}");
                 var newData = new EditorLineViewModel(this, LyricTime.EmptyTime, d, Guid.NewGuid(), false, 0, Guid.NewGuid());
                 Lines.Insert(index, newData);
+                index++;
             }
-            index++;
         }
         
         // set file as modified
         _file.SetModified();
     }
     
-    // remove current row from data
+    // remove current line from data
     public void DeleteLine(EditorLineViewModel selected)
     {
         // block operation when only one line left
         if (Lines.Count <= 1) return;
         
         // decrease player active line index
-        if (ActiveLineIndex > 0 && Lines[ActiveLineIndex].Equals(selected))
+        if (ActiveIndexStart > 0)
         {
-            ActiveLineIndex -= 1;
-            _oldIndex -= 1;
+            if (Lines[ActiveIndexStart].Equals(selected)) ActiveIndexStart -= 1;
+            ActiveIndexEnd = -1;
         }
         
         // determine line for new selected line
