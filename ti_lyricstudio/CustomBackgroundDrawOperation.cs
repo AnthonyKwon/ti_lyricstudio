@@ -22,11 +22,12 @@ namespace ti_lyricstudio
         private const float BasePose = 420f;
 
         // blur sigma at full resolution — scales proportionally with render scale
-        private const float BlurSigma = 120f;
+        private const float BlurSigma = 100f;
 
-        // saturation and brightness multiplier, applied once to the blurred result
+        // saturation and brightness multiplier, applied once to the blurred result.
+        // brightness is dimmed below 1 to leave the lyric text room to read against.
         private const float sat = 2.75f;
-        private const float brightness = 1.0f;
+        private const float brightness = 0.78f;
 
         // twist strength, applied to the whole composition about the centre of the viewport
         private const float TwistAngle = -3.25f;
@@ -259,16 +260,17 @@ namespace ti_lyricstudio
             return new SKColor((byte)(r / n), (byte)(g / n), (byte)(b / n));
         }
 
-        // saturation matrix, with brightness folded in as an offset
+        // saturation matrix, scaled by brightness so it dims proportionally
+        // rather than crushing every channel by a fixed offset
         private static float[] ColorMatrix()
         {
-            float b = brightness - 1f;
+            float k = brightness;
 
             return new[]
             {
-                0.213f + 0.787f * sat, 0.715f - 0.715f * sat, 0.072f - 0.072f * sat, 0f, b,
-                0.213f - 0.213f * sat, 0.715f + 0.285f * sat, 0.072f - 0.072f * sat, 0f, b,
-                0.213f - 0.213f * sat, 0.715f - 0.715f * sat, 0.072f + 0.928f * sat, 0f, b,
+                k * (0.213f + 0.787f * sat), k * (0.715f - 0.715f * sat), k * (0.072f - 0.072f * sat), 0f, 0f,
+                k * (0.213f - 0.213f * sat), k * (0.715f + 0.285f * sat), k * (0.072f - 0.072f * sat), 0f, 0f,
+                k * (0.213f - 0.213f * sat), k * (0.715f - 0.715f * sat), k * (0.072f + 0.928f * sat), 0f, 0f,
                 0f, 0f, 0f, 1f, 0f
             };
         }
