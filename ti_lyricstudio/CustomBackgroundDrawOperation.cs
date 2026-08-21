@@ -17,15 +17,24 @@ namespace ti_lyricstudio
         private readonly float _offset;
         private SKImage? _cache;
 
-        // speed at which the animation plays
-        private const float Speed = 0.008f;
+        // frame of the reference animation the composition is frozen at. _offset nudges it.
+        // if the animation is ever restored, this becomes elapsed time expressed in frames.
+        private const float BasePose = 420f;
 
         // blur sigma at full resolution — scales proportionally with render scale
         private const float BlurSigma = 120f;
 
-        // saturation and brightness multiplier
-        private const float sat = 2.0f;
-        private const float brightness = 0.95f;
+        // saturation and brightness multiplier, applied once to the blurred result
+        private const float sat = 2.75f;
+        private const float brightness = 1.0f;
+
+        // twist strength, applied to the whole composition about the centre of the viewport
+        private const float TwistAngle = -3.25f;
+
+        // sprite sizes as a fraction of the viewport's short side, and their rotations in
+        // radians per frame. the differing rates are what keep the copies out of lockstep.
+        private static readonly float[] SpriteScales = { 1.25f, 0.80f, 0.50f, 0.25f };
+        private static readonly float[] SpriteRates = { 0.003f, -0.008f, -0.006f, 0.004f };
 
         // SkSL radial twist shader
         private const string TwistSkSL = @"
@@ -39,7 +48,7 @@ namespace ti_lyricstudio
                 float dist = length(c);
                 if (dist < radius) {
                     float t = (radius - dist) / radius;
-                    float a = t * t * angle;
+                    float a = -(t * t * angle);
                     float sinA = sin(a);
                     float cosA = cos(a);
                     c = float2(c.x * cosA - c.y * sinA, c.x * sinA + c.y * cosA);
@@ -63,12 +72,12 @@ namespace ti_lyricstudio
         }
 
         private readonly Action<bool>? _onIsDarkChanged;
-        
+
         /// <param name="renderScale">
         /// Fraction of viewport resolution to render at (1.0 = full, 0.25 = quarter).
         /// Blur sigma scales proportionally so the visual result stays consistent.
         /// </param>
-        public CustomBackgroundDrawOperation(Rect bounds, SKBitmap? artwork, float renderScale = 1f, float offset = 0f, 
+        public CustomBackgroundDrawOperation(Rect bounds, SKBitmap? artwork, float renderScale = 1f, float offset = 0f,
             Action<bool> onIsDarkChanged = null)
         {
             _bounds = bounds;
@@ -78,12 +87,12 @@ namespace ti_lyricstudio
             _onIsDarkChanged = onIsDarkChanged;
         }
 
-        public void Dispose() {}
+        public void Dispose() => _cache?.Dispose();
 
         public bool Equals(ICustomDrawOperation? other) =>
             other is CustomBackgroundDrawOperation op &&
-            (op._cache == _cache ||
-            op._bounds == _bounds && op._artwork == _artwork && op._offset == _offset && op._renderScale == _renderScale);
+            (_cache != null && op._cache == _cache ||
+             op._bounds == _bounds && op._artwork == _artwork && op._offset == _offset && op._renderScale == _renderScale);
 
         public bool HitTest(Point p) => false;
 
@@ -117,7 +126,7 @@ namespace ti_lyricstudio
 
             // ignore when luminance is not correctly set
             if (luminance == null) return;
-            
+
             // set dark mode scheme by luminance
             var dark = luminance <= 128;
             _onIsDarkChanged?.Invoke(dark);
@@ -134,50 +143,92 @@ namespace ti_lyricstudio
             int rh = Math.Max(1, (int)(h * _renderScale));
             float blurSigma = BlurSigma * _renderScale;
 
-            using SKSurface? offscreen = SKSurface.Create(grContext, false, new SKImageInfo(rw, rh));
-            if (offscreen == null) return null;
+            // ---- pass 1: the artwork copies, composited sharp and ungraded ----
+            using SKSurface? spriteSurface = SKSurface.Create(grContext, false, new SKImageInfo(rw, rh));
+            if (spriteSurface == null) return null;
 
-            SKCanvas off = offscreen.Canvas;
+            SKCanvas off = spriteSurface.Canvas;
+
+            // the copies are square and rotate, so they do not reliably cover the corners
+            // of a square viewport on their own — fill first so nothing shows through.
             off.Clear(AverageColor(_artwork!));
-
-            using SKPaint layerPaint = new() { ImageFilter = SKImageFilter.CreateBlur(blurSigma, blurSigma) };
-            off.SaveLayer(layerPaint);
 
             float cx = rw * 0.5f;
             float cy = rh * 0.5f;
-            float shortSide = Math.Min(rw, rh);
+            float side = Math.Min(rw, rh);
+            float frames = BasePose + _offset;
 
-            float[] scales      = { 1.25f, 0.80f, 0.50f, 0.25f };
-            bool[]  orbits      = { false, false, true,  true  };
-            float[] twistPhases = { 0f,    1.5f,  3.0f,  4.5f  };
-
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < SpriteScales.Length; i++)
             {
-                float size = shortSide * scales[i];
-                float phase = _offset * Speed + twistPhases[i];
+                float rot = SpriteRates[i] * frames;
+                float size = side * SpriteScales[i];
 
                 float px = cx;
                 float py = cy;
-                if (orbits[i])
+                switch (i)
                 {
-                    float orbitRadius = shortSide * 0.15f;
-                    px += (float)Math.Sin(phase * 0.7f) * orbitRadius;
-                    py += (float)Math.Cos(phase * 0.5f) * orbitRadius;
+                    case 1:
+                        px = rw / 2.5f;
+                        py = rh / 2.5f;
+                        break;
+                    case 2:
+                        px = cx + side * 0.25f * (float)Math.Cos(rot * 0.75f);
+                        py = cy + side * 0.25f * (float)Math.Sin(rot * 0.75f);
+                        break;
+                    case 3:
+                        px = cx + side * 0.05f + side * 0.25f * (float)Math.Cos(rot * 0.75f);
+                        py = cy + side * 0.05f + side * 0.25f * (float)Math.Sin(rot * 0.75f);
+                        break;
                 }
 
-                DrawCopy(off, _artwork!, px, py, size, phase);
+                DrawSprite(off, _artwork!, px, py, size, rot * 180f / (float)Math.PI);
             }
 
-            off.Restore();
+            using SKImage composite = spriteSurface.Snapshot();
 
-            using SKImage snapshot = offscreen.Snapshot();
-            if (_renderScale >= 1f)
-                canvas.DrawImage(snapshot, 0, 0);
-            else
-                canvas.DrawImage(snapshot, new SKRect(0, 0, w, h));
-            
-            // save snapshot to cache
-            _cache = snapshot.ToRasterImage();
+            // ---- pass 2: twist the whole composition, then blur it, then saturate it ----
+            using SKSurface? finalSurface = SKSurface.Create(grContext, false, new SKImageInfo(rw, rh));
+            if (finalSurface == null) return null;
+
+            using SKColorFilter satFilter = SKColorFilter.CreateColorMatrix(ColorMatrix());
+            using SKImageFilter blur = SKImageFilter.CreateBlur(blurSigma, blurSigma);
+            using SKImageFilter blurThenSaturate = SKImageFilter.CreateColorFilter(satFilter, blur);
+            using SKShader compositeShader = composite.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp);
+
+            SKShader? twisted = null;
+            SKRuntimeEffect? effect = GetTwistEffect();
+            if (effect != null)
+            {
+                SKRuntimeEffectUniforms uniforms = new(effect);
+                uniforms["center"] = new[] { cx, cy };
+                // reach past the corners so no part of the viewport escapes the twist
+                uniforms["radius"] = (float)Math.Sqrt(rw * (double)rw + rh * (double)rh) * 0.68f;
+                uniforms["angle"] = TwistAngle;
+
+                SKRuntimeEffectChildren children = new(effect);
+                children["image"] = compositeShader;
+
+                twisted = effect.ToShader(false, uniforms, children);
+            }
+
+            // if the shader failed to compile, still blur and saturate so the background
+            // degrades to an untwisted wash rather than disappearing
+            using (SKPaint gradePaint = new()
+                   {
+                       Shader = twisted ?? compositeShader,
+                       ImageFilter = blurThenSaturate
+                   })
+            {
+                finalSurface.Canvas.DrawRect(0, 0, rw, rh, gradePaint);
+            }
+
+            twisted?.Dispose();
+
+            using SKImage result = finalSurface.Snapshot();
+            canvas.DrawImage(result, new SKRect(0, 0, w, h));
+
+            // save result to cache
+            _cache = result.ToRasterImage();
 
             // calculate luminance from cached image
             using var bitmap = SKBitmap.FromImage(_cache);
@@ -192,7 +243,7 @@ namespace ti_lyricstudio
             SKColor color = AverageColor(_artwork!);
             using SKPaint paint = new() { Color = color };
             canvas.DrawRect(0, 0, w, h, paint);
-            
+
             // calculate luminance from color
             return 0.2126 * color.Red +
                    0.7152 * color.Green +
@@ -208,53 +259,33 @@ namespace ti_lyricstudio
             return new SKColor((byte)(r / n), (byte)(g / n), (byte)(b / n));
         }
 
-        private static void DrawCopy(SKCanvas canvas, SKBitmap source,
-            float centerX, float centerY, float size, float rotationTime)
+        // saturation matrix, with brightness folded in as an offset
+        private static float[] ColorMatrix()
         {
-            int isize = Math.Max(1, (int)size);
-            using SKBitmap scaled = source.Resize(new SKImageInfo(isize, isize), SKFilterQuality.Low);
-            if (scaled == null) return;
-
-            float left = centerX - size * 0.5f;
-            float top  = centerY - size * 0.5f;
-
-            float rotateDeg  = (float)Math.Sin(rotationTime * 0.6f) * 143f;
-
-            // final brightness value to apply at matrix
             float b = brightness - 1f;
 
-            float[] mat =
+            return new[]
             {
                 0.213f + 0.787f * sat, 0.715f - 0.715f * sat, 0.072f - 0.072f * sat, 0f, b,
                 0.213f - 0.213f * sat, 0.715f + 0.285f * sat, 0.072f - 0.072f * sat, 0f, b,
                 0.213f - 0.213f * sat, 0.715f - 0.715f * sat, 0.072f + 0.928f * sat, 0f, b,
                 0f, 0f, 0f, 1f, 0f
             };
-            
-            using SKColorFilter satFilter = SKColorFilter.CreateColorMatrix(mat);
+        }
 
-            // image shader in its natural bitmap-space coords (0..isize)
-            using SKShader imageShader = scaled.ToShader(SKShaderTileMode.Decal, SKShaderTileMode.Decal);
+        private static void DrawSprite(SKCanvas canvas, SKBitmap source,
+            float centerX, float centerY, float size, float rotationDeg)
+        {
+            SKRect dest = new(
+                centerX - size * 0.5f, centerY - size * 0.5f,
+                centerX + size * 0.5f, centerY + size * 0.5f);
 
-            SKRuntimeEffect? effect = GetTwistEffect();
-            if (effect != null)
-            {
-                var uniforms = new SKRuntimeEffectUniforms(effect);
-                uniforms["center"] = new[] { isize * 0.5f, isize * 0.5f };
-                uniforms["radius"] = isize * 0.5f;
-                uniforms["angle"]  = 1.8f;
+            using SKPaint paint = new() { FilterQuality = SKFilterQuality.Low };
 
-                var children = new SKRuntimeEffectChildren(effect);
-                children["image"] = imageShader;
-
-                using SKShader shader = effect.ToShader(true, uniforms, children);
-                using SKPaint paint = new() { Shader = shader, ColorFilter = satFilter };
-
-                canvas.Save();
-                canvas.RotateDegrees(rotateDeg, centerX, centerY);
-                canvas.DrawRect(left, top, size, size, paint);
-                canvas.Restore();
-            }
+            canvas.Save();
+            canvas.RotateDegrees(rotationDeg, centerX, centerY);
+            canvas.DrawBitmap(source, dest, paint);
+            canvas.Restore();
         }
     }
 }
