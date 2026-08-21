@@ -3,6 +3,11 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Linq;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
 
@@ -68,6 +73,10 @@ public partial class PlayerPanelViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isVolumeStep4;
 
+    // background color of the slider
+    [ObservableProperty]
+    private SolidColorBrush _sliderBgBrush;
+
     public PlayerPanelViewModel(AudioPlayer player)
     {
         // initialize the audio player
@@ -76,9 +85,17 @@ public partial class PlayerPanelViewModel : ViewModelBase
 
         // subscribe to player state changes
         _player.StateChangedEvent += StateChanged;
+        ThemeChanged += OnThemeChanged;
 
         // set player state to not ready
         State = PlayerState.Nothing;
+    }
+    
+    private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
+    {
+        // get slider background color from current theme
+        e.Theme.TryGetResource("SliderTrackFill", e.Variant, out object? color1);
+        SliderBgBrush = color1 as SolidColorBrush ?? SolidColorBrush.Parse("#3F1F1F1F");
     }
 
     // notify computed properties when State changes

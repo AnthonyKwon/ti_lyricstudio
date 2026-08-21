@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Media;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
@@ -27,6 +28,9 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable, IMeasuredI
     // calculated line height (can be used regardless of virtualization state)
     [ObservableProperty]
     private double _calculatedHeight = LineHeight;
+
+    [ObservableProperty]
+    private SolidColorBrush _invertFgBrush;
 
     // minimum width of the timestamp
     public static double TimestampMinWidth
@@ -122,6 +126,18 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable, IMeasuredI
         OnPropertyChanged(nameof(IsNotStopped));
         OnPropertyChanged(nameof(TextOpacity));
     }
+    
+    private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
+    {
+        // get inverted version of current variant
+        var invertVariant = e.Variant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
+        
+        // get inverted variant of background color from current theme
+        if (e.Theme.TryGetResource("SystemBaseHighColor", invertVariant, out object? foreground))
+            InvertFgBrush = new((Color)foreground);
+        else
+            InvertFgBrush = SolidColorBrush.Parse("#FFFFFF");
+    }
 
     public EditorLineViewModel(EditorViewModel sender, FlattenedLyricData line)
     {
@@ -131,6 +147,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable, IMeasuredI
         // subscribe property change event
         PropertyChanged += OnColorChanged;
         Parent.PropertyChanged += OnPlayerStateChanged;
+        ThemeChanged += OnThemeChanged;
         
         // set lyric data from parameter
         Data = line;

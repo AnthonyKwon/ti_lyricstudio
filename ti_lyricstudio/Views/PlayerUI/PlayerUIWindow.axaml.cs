@@ -169,15 +169,19 @@ public partial class PlayerUIWindow : Window
     {
         // ignore when player is not ready
         if (DataContext is not PlayerUIWindowViewModel viewModel) return;
-
-        Console.WriteLine(e.Property.Name);
+        
         if (e.Property.Name == "IsDark")
         {
-            ThemeVariant variant = Background.IsDark ?? false ? ThemeVariant.Dark : ThemeVariant.Light;
-            if (viewModel.Opened) PlayerTheme.Set(variant);
-            else PlayerTheme.Clear();
+            // reset theme when empty value is set
+            if (e.NewValue is not bool isDark)
+            {
+                PlayerTheme.Clear();
+                return;
+            }
             
-            Console.WriteLine($"{Background.IsDark}, {variant}");
+            // set color variant to current value
+            ThemeVariant variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+            if (viewModel.Opened) PlayerTheme.Set(variant);
         }
     }
 }

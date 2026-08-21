@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia.Media;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
 
@@ -44,6 +45,9 @@ public partial class EditorViewModel : ViewModelBase
     // property to check if scroll is blocked
     [ObservableProperty]
     private bool _scrollBlocked;
+    
+    [ObservableProperty]
+    private SolidColorBrush _lineHoverBrush;
 
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {
@@ -57,6 +61,9 @@ public partial class EditorViewModel : ViewModelBase
 
         // register line selection changed event
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
+        
+        // register theme changed event
+        ThemeChanged += OnThemeChanged;
     }
 
     private void FileOpenStateChanged(object? sender, bool opened)
@@ -72,7 +79,14 @@ public partial class EditorViewModel : ViewModelBase
         long.TryParse(rawFileSyncOffset?.Value ?? string.Empty, out var fileSyncOffset);
         // set sync offset to new value
         syncOffset = fileSyncOffset + AppConfig.Data.Player.SyncOffset;
-}
+    }
+    
+    private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
+    {
+        // get background color of hovered line from current theme
+        e.Theme.TryGetResource("SystemControlHighlightListLowBrush", e.Variant, out object? color1);
+        LineHoverBrush = color1 as SolidColorBrush ?? SolidColorBrush.Parse("#3F1F1F1F");
+    }
 
     public void SelectLine(EditorLineViewModel line)
     {

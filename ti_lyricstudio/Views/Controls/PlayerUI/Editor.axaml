@@ -37,6 +37,8 @@
 		</Style>
 		
 		<Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+			<!-- TODO: fix LineHoverBrush not applied to background color -->
+			<!-- <Setter Property="Background" Value="{Binding LineHoverBrush}"/> -->
 			<Setter Property="CornerRadius" Value="4"/>
 		</Style>
 		

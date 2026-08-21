@@ -14,8 +14,10 @@ namespace ti_lyricstudio.Views.Controls
         public static readonly StyledProperty<Bitmap?> ArtworkProperty =
             AvaloniaProperty.Register<CustomBackgroundControl, Bitmap?>(nameof(Artwork));
 
-        public static readonly StyledProperty<bool?> IsDarkProperty =
-            AvaloniaProperty.Register<CustomBackgroundControl, bool?>(nameof(IsDark));
+        public static readonly DirectProperty<CustomBackgroundControl, bool?> IsDarkProperty =
+            AvaloniaProperty.RegisterDirect<CustomBackgroundControl, bool?>(
+                nameof(IsDark),
+                o => o.IsDark);
         
         public static readonly StyledProperty<double> OffsetProperty =
             AvaloniaProperty.Register<CustomBackgroundControl, double>(nameof(Offset), defaultValue: 0.5);
@@ -29,13 +31,14 @@ namespace ti_lyricstudio.Views.Controls
             set => SetValue(ArtworkProperty, value);
         }
 
+        private bool? _isDark;
         /// <summary>
         /// Indicates if current background is suitable for dark mode.
         /// </summary>
         public bool? IsDark
         {
-            get => GetValue(IsDarkProperty);
-            private set => SetValue(IsDarkProperty, value);
+            get => _isDark;
+            private set => SetAndRaise(IsDarkProperty, ref _isDark, value);
         }
 
         /// <summary>

@@ -17,19 +17,20 @@ public partial class ViewModelBase : ObservableObject
     private SolidColorBrush _fgBrush = SolidColorBrush.Parse("#FFFFFF");
     [ObservableProperty]
     private SolidColorBrush _acBrush = SolidColorBrush.Parse("#566E9A");
+    public event EventHandler<ThemeChangedEventArgs>? ThemeChanged;
 
     protected ViewModelBase()
     {
         // update the application color scheme
         UpdateBaseColor();
         // register the system theme changed event
-        Application.Current.ActualThemeVariantChanged += ThemeChanged;
+        Application.Current.ActualThemeVariantChanged += OnThemeChanged;
         // register the player theme changed event
-        PlayerTheme.ThemeChanged += ThemeChanged;
+        PlayerTheme.ThemeChanged += OnThemeChanged;
     }
 
     // update colors on theme change
-    private void ThemeChanged(object? sender, EventArgs e) => UpdateBaseColor();
+    private void OnThemeChanged(object? sender, EventArgs e) => UpdateBaseColor();
 
     // update color brushes with current theme variant
     private void UpdateBaseColor() {
@@ -56,5 +57,8 @@ public partial class ViewModelBase : ObservableObject
             AcBrush = new((Color)accent);
         else
             AcBrush = SolidColorBrush.Parse("#566E9A");
+        
+        // send theme changed event with current variant
+        ThemeChanged?.Invoke(this, new ThemeChangedEventArgs(theme, variant));
     }
 }
