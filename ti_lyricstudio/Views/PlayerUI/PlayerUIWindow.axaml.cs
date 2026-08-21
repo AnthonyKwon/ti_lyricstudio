@@ -8,6 +8,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Styling;
+using ti_lyricstudio.Models;
 using ti_lyricstudio.ViewModels;
 
 namespace ti_lyricstudio.Views;
@@ -108,6 +112,12 @@ public partial class PlayerUIWindow : Window
 
             // close current workspace
             viewModel.CloseFile();
+            
+            // reset player theme to default
+            PlayerTheme.Clear();
+            
+            // reset window theme to default
+            RequestedThemeVariant = ThemeVariant.Default;
 
             // reset the window to initial state
             MainView.IsVisible = false;
@@ -156,5 +166,32 @@ public partial class PlayerUIWindow : Window
     {
         PlayerUIWindowViewModel viewModel = DataContext as PlayerUIWindowViewModel ?? throw new MemberAccessException("Failed to load view model.");
         viewModel.EditorDataContext.SetTime();
+    }
+
+    private void Background_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        // ignore when player is not ready
+        if (DataContext is not PlayerUIWindowViewModel viewModel) return;
+        
+        if (e.Property.Name == "IsDark")
+        {
+            // reset theme when empty value is set
+            if (e.NewValue is not bool isDark)
+            {
+                PlayerTheme.Clear();
+                return;
+            }
+            
+            // set color variant to current value
+            ThemeVariant variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
+            if (viewModel.Opened)
+            {
+                // override player theme to current value
+                PlayerTheme.Set(variant);
+                
+                // override window theme to current value
+                RequestedThemeVariant = variant;
+            }
+        }
     }
 }

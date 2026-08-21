@@ -7,7 +7,6 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
         x:Class="ti_lyricstudio.Views.TableUIWindow"
         x:DataType="vm:TableUIWindowViewModel"
-        Icon="/Assets/avalonia-logo.ico"
         Title="TableUIWindow"
 		Closing="OnClosing"
 		MinWidth="1024" MinHeight="768"

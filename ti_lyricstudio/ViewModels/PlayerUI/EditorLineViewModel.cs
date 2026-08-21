@@ -1,13 +1,14 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Media;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
 
 namespace ti_lyricstudio.ViewModels;
 
-public partial class EditorLineViewModel: ViewModelBase, IDisposable
+public partial class EditorLineViewModel: ViewModelBase, IDisposable, IMeasuredItem
 {
     // parent editor that created this line
     public readonly EditorViewModel Parent;
@@ -24,25 +25,12 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     public static double InnerLineHeight = Math.Floor(AppConfig.Data.Editor.Height * 2 / 3);
     public static double FontSize = AppConfig.Data.Editor.FontSize;
 
+    // calculated line height (can be used regardless of virtualization state)
     [ObservableProperty]
     private double _calculatedHeight = LineHeight;
-    
-    public static double CalculateLineHeight(double height)
-    {
-        // return minimum height if line is not correctly measured yet
-        if (double.IsNaN(height) || double.IsInfinity(height)) return LineHeight;
-        
-        // return minimum height if it's one-line
-        height -= LineHeight;
-        if (height <= 0)
-            return LineHeight;
-        
-        // calculate the line count by division
-        // subtract 0.05 to prevent value go over due to render-level issue
-        height = Math.Ceiling((height - 0.05d) / InnerLineHeight);
 
-        return LineHeight + (height * InnerLineHeight);
-    }
+    [ObservableProperty]
+    private SolidColorBrush _invertFgBrush;
 
     // minimum width of the timestamp
     public static double TimestampMinWidth
@@ -61,6 +49,9 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     [ObservableProperty]
     private EditorLineState _lineState = EditorLineState.Normal;  // state of the current line
     
+    // property to check visibility of link icon
+    public bool LinkIconVisible => Data.Linked && ((!IsPlaying && Selected) || IsPlaying);
+    
     // edit target of the line
     [ObservableProperty]
     private EditorEditTarget _editTarget = EditorEditTarget.Time;
@@ -68,8 +59,6 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // Checks if current line is playing line.
     [ObservableProperty]
     private bool _active = true;
-    // Checks if current line is selected or editing.
-    private bool Busy => LineState is EditorLineState.Selected or EditorLineState.Editing;
     // Checks if current line is selected.
     public bool Selected => LineState == EditorLineState.Selected;
     // Checks if current line is editing.
@@ -84,25 +73,20 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
     // gradient color of the line
     public Color GradientStop1 => new(0, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
     public Color GradientStop2 => new(210, FgBrush.Color.R, FgBrush.Color.G, FgBrush.Color.B);
-    // properties for AutoScrollTextBlock
-    public bool ScrollActive => Active && IsPlaying != Busy;
     public double ScrollOverflow => Selected ? 190d : 0d;
-    // opacity of the TextBlock of timestamp and text 
-    public double TimeOpacity => Active ? (IsPlaying != Busy ? 1d : 0.4d) : 0.4d;
-    public double TextOpacity => Active ? 1d : 0.4d;
+    // opacity of the TextBlock of timestamp and text
+    public double TextOpacity => Active ? 1d : (IsNotStopped && Selected ? 0.6d : 0.4d);
     
-    //
+    // property to check if player is playing audio
     public bool IsPlaying => Parent.PlayerState == PlayerState.Playing;
 
-    //
+    // property to check if player is not stopped
     public bool IsNotStopped => Parent.PlayerState != PlayerState.Stopped &&
                                 Parent.PlayerState != PlayerState.Nothing;
     
     // events to subscribe state changes
     partial void OnActiveChanged(bool value)
     {
-        OnPropertyChanged(nameof(ScrollActive));
-        OnPropertyChanged(nameof(TimeOpacity));
         OnPropertyChanged(nameof(TextOpacity));
     }
 
@@ -131,7 +115,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         OnPropertyChanged(nameof(LineFgBrush));
         OnPropertyChanged(nameof(ScrollOverflow));
         OnPropertyChanged(nameof(Selected));
-        OnPropertyChanged(nameof(TimeOpacity));
+        OnPropertyChanged(nameof(TextOpacity));
     }
     
     private void OnPlayerStateChanged(object? sender, PropertyChangedEventArgs e)
@@ -140,8 +124,7 @@ public partial class EditorLineViewModel: ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ActionBarVisible));
         OnPropertyChanged(nameof(IsPlaying));
         OnPropertyChanged(nameof(IsNotStopped));
-        OnPropertyChanged(nameof(ScrollActive));
-        OnPropertyChanged(nameof(TimeOpacity));
+        OnPropertyChanged(nameof(TextOpacity));
     }
 
     public EditorLineViewModel(EditorViewModel sender, FlattenedLyricData line)

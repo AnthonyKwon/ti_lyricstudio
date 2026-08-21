@@ -21,10 +21,16 @@ public partial class Editor : UserControl
 
     // inner ScrollViewer from ListBox template
     private ScrollViewer? _scrollViewer;
-    
+
     // typeface to measure text width
-    private Typeface _timeFontDef = new("Barlow Condensed");
-    private Typeface _textFontDef = new(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
+    private Typeface _timeFontDef = new(FindFontFamily("BarlowCondensed"));
+    private Typeface _textFontDef = new(FindFontFamily("Pretendard"));
+
+    // resolve a FontFamily from the application resources to measure with the rendered font
+    private static FontFamily FindFontFamily(string key) =>
+        Application.Current?.TryFindResource(key, out object? font) == true && font is FontFamily family
+            ? family
+            : FontFamily.Default;
 
 
     public Editor()
@@ -102,7 +108,7 @@ public partial class Editor : UserControl
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         // changed property is ActiveLineIndex
-        if (e.PropertyName == nameof(EditorViewModel.ActiveLineIndex))
+        if (e.PropertyName == nameof(EditorViewModel.ActiveIndexStart))
         {
             if (Dispatcher.UIThread.CheckAccess())
                 UpdateScrollPosition();
@@ -110,60 +116,57 @@ public partial class Editor : UserControl
                 Dispatcher.UIThread.Invoke(UpdateScrollPosition);
         }
         else if (e.PropertyName == nameof(EditorViewModel.Lines))
-            SubscribeNewLines(_viewModel.Lines);
-    }
-
-    private double GetLinePos(int index)
-    {
-        // ignore when viewmodel is not initialized
-        if (_viewModel?.Lines == null) return 0;
-        
-        // calculate line position by iterating lines until index
-        double pos = 0;
-        for (int i = 0; i < index && i < _viewModel.Lines.Count; i++)
-            pos += _viewModel.Lines[i].CalculatedHeight;
-        return pos;
-    }
-
-    private int GetLineIndexByPos(double pos)
-    {
-        // ignore when viewmodel is not initialized
-        if (_viewModel?.Lines == null) return 0;
-
-        // calculate index back by iterating lines until position
-        double a = 0;
-        for (int i = 0; i < _viewModel.Lines.Count; i++)
         {
-            if (a >= pos) return i;
-            a += _viewModel.Lines[i].CalculatedHeight;
-        }
+            // change line subscription to new file
+            SubscribeNewLines(_viewModel.Lines);
         
-        // return maximum index when iteration exited without return
-        return _viewModel.Lines.Count - 1;
+            // scroll viewport to top
+            // workaround: re-assign the current value so scrollViewer aware of it
+            if (_scrollViewer != null) {
+                _scrollViewer.Offset = _scrollViewer.Offset;
+                _scrollViewer.Offset = new Vector(0, 0);
+            }
+        }
     }
+
+    // panel of the EditorView, which knows the exact offset of every line
+    private MeasuredVirtualizingPanel? LinePanel => EditorView.ItemsPanelRoot as MeasuredVirtualizingPanel;
 
     private void UpdateScrollPosition()
     {
         // ignore when viewmodel is not initialized or scroll is blocked
         if (_viewModel?.Lines == null || _viewModel.ScrollBlocked) return;
-        
-        // ignore when scrollViewer is not assigned
-        if (_scrollViewer == null) return;
 
-        // define variable for line visibility detection
-        int firstLine = GetLineIndexByPos(_scrollViewer.Offset.Y);
-        int lastLine = GetLineIndexByPos(_scrollViewer.Offset.Y + _scrollViewer.Viewport.Height) - 3;
+        // ignore when scrollViewer or panel is not assigned
+        if (_scrollViewer == null || LinePanel is not { } panel) return;
 
-        // check if active line is visible
-        if (_viewModel.ActiveLineIndex >= firstLine && _viewModel.ActiveLineIndex <= lastLine) return;
-        
-        // get new position to scroll
-        double maxPos = _scrollViewer.ScrollBarMaximum.Y;
-        double newPos = Math.Min(GetLinePos(Math.Max(0, _viewModel.ActiveLineIndex - 3)), maxPos);
+        // ignore when no line is active
+        if (_viewModel.ActiveIndexStart < 0 || _viewModel.ActiveIndexStart >= _viewModel.Lines.Count) return;
+
+        double viewport = _scrollViewer.Viewport.Height;
+        double offset = _scrollViewer.Offset.Y;
+
+        double activeTop = panel.GetItemOffset(_viewModel.ActiveIndexStart);
+        double activeBottom = activeTop + panel.GetItemHeight(_viewModel.ActiveIndexEnd);
+
+        // bottom of the 1 lines of headroom kept below the active line
+        int headroom = Math.Min(_viewModel.ActiveIndexStart + 1, _viewModel.Lines.Count - 1);
+        double headroomBottom = panel.GetItemOffset(headroom) + panel.GetItemHeight(headroom);
+
+        // don't scroll while the active line and its headroom are both inside the viewport
+        if (activeTop >= offset && headroomBottom <= offset + viewport) return;
+
+        // pin the line 3 above the active one to the top of the viewport ...
+        double newPos = panel.GetItemOffset(Math.Max(0, _viewModel.ActiveIndexStart - 3));
+
+        // ... but never far enough to push the active line out of sight,
+        // which 3 tall lines above it would otherwise do
+        newPos = Math.Min(Math.Max(newPos, activeBottom - viewport), activeTop);
+        newPos = Math.Clamp(newPos, 0, _scrollViewer.ScrollBarMaximum.Y);
 
         // don't scroll if current position is same as new position
-        if (_scrollViewer.Offset.Y - newPos == 0) return;
-        
+        if (Math.Abs(offset - newPos) < 0.5) return;
+
         // scroll to new position
         // workaround: re-assign the current value so scrollViewer aware of it
         _scrollViewer.Offset = _scrollViewer.Offset;
@@ -175,6 +178,11 @@ public partial class Editor : UserControl
         // ignore when workspace is not ready
         if (_viewModel?.Lines == null || _scrollViewer == null) return;
 
+        // ignore when the viewport is not measured yet
+        if (_scrollViewer.Viewport.Width <= 0) return;
+
+        // pre-calculate the constants used by height calculation
+        var h3 = EditorLineViewModel.LineHeight / 3;
         foreach (var line in _viewModel.Lines)
         {
             // get text width from current content
@@ -186,10 +194,13 @@ public partial class Editor : UserControl
                 Brushes.Black
             );
             
-            // calculate maximum width
-            double maxWidth = _scrollViewer.Viewport.Width
-                              - Math.Max(EditorLineViewModel.TimestampMinWidth, timeMeasure.Width + 24)
-                              - 60;  // 30 (Button) + 10 (ColumnSpacing) + 10 (ListBoxItem margin) + 10 (Text margin)
+            // calculate width of the timeBar
+            // formula: linkIcon(30) + max(minWidth, \lceil measuredWidth \rceil + margin(14 + 10))
+            double timeBarWidth = Math.Max(EditorLineViewModel.TimestampMinWidth, Math.Ceiling(timeMeasure.Width) + 24) + 30;
+            
+            // calculate maximum width left for the text
+            // formula: viewport - timeArea - margin(10) - columnSpacing(10) - textMargin(10)
+            double maxWidth = _scrollViewer.Viewport.Width - timeBarWidth - 30;
 
             // create TextLayout to measure height
             TextLayout textMeasure = new(
@@ -198,11 +209,26 @@ public partial class Editor : UserControl
                 EditorLineViewModel.FontSize,
                 Brushes.Black,
                 textWrapping: TextWrapping.Wrap,
-                maxWidth: maxWidth
+                maxWidth: maxWidth,
+                lineHeight: EditorLineViewModel.InnerLineHeight
             );
-                
-            line.CalculatedHeight = EditorLineViewModel.CalculateLineHeight(textMeasure.Height);
+            
+            /*
+             * calculate the line height from measured text line count
+             * formula:
+             * f(x) = h + \frac{2h}{3}(x - 1)
+             *      = h[1 + \frac{2}{3}(x - 1)]
+             *      = h[1 + \frac{2x}{3} - \frac{2}{3}] = h(\frac{2x + 3 - 2}{3})
+             *      = h(\frac{2x + 1}{3}) = \frac{h}{3}(2x + 1)
+             * \therefore f(x) = \frac{h}{3}(2x + 1)
+            **/
+            var lineHeight = h3 * (textMeasure.TextLines.Count * 2 + 1);
+            line.CalculatedHeight = lineHeight;
         }
+
+        // lines that are not realized have no container to report their new height,
+        // so tell the panel to rebuild its positions from the values just calculated
+        LinePanel?.InvalidateMeasure();
     }
 
     private void Editor_SizeChanged(object? sender, SizeChangedEventArgs e)

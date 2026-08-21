@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia.Media;
 using ti_lyricstudio.Models;
 using ti_lyricstudio.States;
 
@@ -35,13 +36,18 @@ public partial class EditorViewModel : ViewModelBase
         
     // index of the currently active (playing) line
     [ObservableProperty]
-    private int _activeLineIndex = -1;
-    [ObservableProperty]
-    private int _oldIndex = -1;
+    private int _activeIndexStart = -1;
+    public int ActiveIndexEnd = -1;
+
+    // lyrics sync offset (in milliseconds)
+    private long syncOffset = 16;
     
     // property to check if scroll is blocked
     [ObservableProperty]
     private bool _scrollBlocked;
+    
+    [ObservableProperty]
+    private SolidColorBrush _lineHoverBrush;
 
     public EditorViewModel(LyricFile file, AudioPlayer player)
     {
@@ -55,15 +61,31 @@ public partial class EditorViewModel : ViewModelBase
 
         // register line selection changed event
         SelectedLines.CollectionChanged += Editor_SelectionChanged;
+        
+        // register theme changed event
+        ThemeChanged += OnThemeChanged;
     }
 
-    private void FileOpenStateChanged(object? sender, bool newState)
+    private void FileOpenStateChanged(object? sender, bool opened)
     {
-        if (newState)
-        {
-            // flatten the opened file
-            Lines = LyricData.Flat(this, _file.Lines);
-        }
+        if (!opened) return;
+        
+        // flatten the opened file
+        Lines = LyricData.Flat(this, _file.Lines);
+        
+        // get sync offset of the current file
+        var rawFileSyncOffset = _file.Headers.Where(h => h.Type == LyricHeader.HeaderType.Offset)
+            .FirstOrDefault(defaultValue: new LyricHeader("offset", "0"));
+        long.TryParse(rawFileSyncOffset?.Value ?? string.Empty, out var fileSyncOffset);
+        // set sync offset to new value
+        syncOffset = fileSyncOffset + AppConfig.Data.Player.SyncOffset;
+    }
+    
+    private void OnThemeChanged(object? sender, ThemeChangedEventArgs e)
+    {
+        // get background color of hovered line from current theme
+        e.Theme.TryGetResource("SystemControlHighlightListLowBrush", e.Variant, out object? color1);
+        LineHoverBrush = color1 as SolidColorBrush ?? SolidColorBrush.Parse("#3F1F1F1F");
     }
 
     public void SelectLine(EditorLineViewModel line)
@@ -99,7 +121,16 @@ public partial class EditorViewModel : ViewModelBase
         {
             HashSet<Guid> activeLines = [];
             foreach (var line in SelectedLines)
+            {
+                // add selected line to active line list
                 activeLines.Add(line.Data.Guid);
+                
+                // add linked lines to active line list
+                var linkedLines = Lines.Where(l=>
+                    l.Data.ParentGuid == line.Data.ParentGuid);
+                foreach (var linkedLine in linkedLines)
+                    activeLines.Add(linkedLine.Data.Guid);
+            }
 
             // check if no line is selected
             bool noneSelected = SelectedLines.Count == 0;
@@ -124,14 +155,18 @@ public partial class EditorViewModel : ViewModelBase
             case PlayerState.Playing:
                 // reset active line when player was stopped
                 if (oldState == PlayerState.Stopped)
-                    ActiveLineIndex = -1;
+                {
+                    ActiveIndexStart = -1;
+                    ActiveIndexEnd = -1;
+                }
 
                 // unmark all line as inactive
                 foreach (var line in Lines)
                     line.Active = false;
-
                 break;
             case PlayerState.Paused:
+                ActiveIndexStart = -1;
+                ActiveIndexEnd = -1;
                 break;
             default:
                 // mark all line as active
@@ -139,9 +174,8 @@ public partial class EditorViewModel : ViewModelBase
                     line.Active = true;
 
                 // reset active line index
-                ActiveLineIndex = -1;
-                _oldIndex = -1;
-
+                ActiveIndexStart = -1;
+                ActiveIndexEnd = -1;
                 break;
         }
     }
@@ -150,27 +184,41 @@ public partial class EditorViewModel : ViewModelBase
     public void Tick()
     {
         // find the current line
-        int newIndex = -1;
-        int lookAheadTime = 16;  // look ahead time (in milliseconds)
+        int newStartIndex = -1;
+        int newEndIndex = -1;
         for (int i = 0; i < Lines.Count; i++)
         {
-            if (Lines[i].Data.Time.TotalMillisecond <= _player.Time + lookAheadTime)
-                newIndex = i;
+            if (Lines[i].Data.Time.Empty) continue;
+
+            if (Lines[i].Data.Time.TotalMillisecond <= _player.Time + syncOffset)
+            {
+                if (newStartIndex == -1 || !Lines[i].Data.Time.Equals(Lines[newStartIndex].Data.Time))
+                    newStartIndex = newEndIndex = i;
+                else newEndIndex = i;
+            }
             else break;
         }
             
         // skip if index is not changed
-        if (newIndex == _oldIndex) return;
+        if (newStartIndex == ActiveIndexStart) return;
 
         // unmark last line as inactive
-        if (_oldIndex >= 0) Lines[_oldIndex].Active = false;
-            
+        if (ActiveIndexStart >= 0)
+        {
+            for (var i = ActiveIndexStart; i <= ActiveIndexEnd; i++)
+                Lines[i].Active = false;
+        }
+
         // mark current line as active
-        if (newIndex >= 0) Lines[newIndex].Active = true;
+        if (newStartIndex >= 0)
+        {
+            for (var i = newStartIndex; i <= newEndIndex; i++)
+                Lines[i].Active = true;
+        }
 
         // set new active line based on current index
-        ActiveLineIndex = newIndex;
-        _oldIndex = newIndex;
+        ActiveIndexStart = newStartIndex;
+        ActiveIndexEnd = newEndIndex;
     }
 
     public void OnEditEnter(EditorLineViewModel line, EditorEditTarget target)
@@ -198,8 +246,7 @@ public partial class EditorViewModel : ViewModelBase
         if (_playingBeforeEdit)
         {
             _player.Play();
-            ActiveLineIndex -= 1;
-            _oldIndex -= 1;
+            ActiveIndexStart = ActiveIndexEnd = -1;
             _playingBeforeEdit = false;
         }
         
@@ -325,6 +372,7 @@ public partial class EditorViewModel : ViewModelBase
                 {
                     foreach (var line in LyricData.Flat(this, newLine))
                         Lines.Insert(index, line);
+                    index++;
                 }
             }
             catch (Exception ex)
@@ -333,25 +381,25 @@ public partial class EditorViewModel : ViewModelBase
                 Console.Error.WriteLine($"This line will be interpreted as plain-text due to error.\nStack trace:\n{ex.Message}");
                 var newData = new EditorLineViewModel(this, LyricTime.EmptyTime, d, Guid.NewGuid(), false, 0, Guid.NewGuid());
                 Lines.Insert(index, newData);
+                index++;
             }
-            index++;
         }
         
         // set file as modified
         _file.SetModified();
     }
     
-    // remove current row from data
+    // remove current line from data
     public void DeleteLine(EditorLineViewModel selected)
     {
         // block operation when only one line left
         if (Lines.Count <= 1) return;
         
         // decrease player active line index
-        if (ActiveLineIndex > 0 && Lines[ActiveLineIndex].Equals(selected))
+        if (ActiveIndexStart > 0)
         {
-            ActiveLineIndex -= 1;
-            _oldIndex -= 1;
+            if (Lines[ActiveIndexStart].Equals(selected)) ActiveIndexStart -= 1;
+            ActiveIndexEnd = -1;
         }
         
         // determine line for new selected line

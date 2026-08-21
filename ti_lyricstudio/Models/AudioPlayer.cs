@@ -21,7 +21,6 @@ public class AudioPlayer
         $"--file-caching={CacheSize}",  // set VLC caching size to specified value
         $"--network-caching={CacheSize}",  // set VLC caching size to specified value
         "--audio-resampler=speex_resampler",  // use speex resampler for better result
-        "--speex-resampler-quality=5",  // set quality of speex resampler to medium
         "--clock-jitter=10",  // tighten jitter tolerance of the player
     ];
 

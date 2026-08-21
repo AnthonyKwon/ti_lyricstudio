@@ -9,7 +9,7 @@
              AttachedToVisualTree="Editor_AttachedToVisualTree"
              DetachedFromVisualTree="Editor_DetachedFromVisualTree"
              SizeChanged="Editor_SizeChanged"
-             FontFamily="{x:Static FontFamily.Default}"
+             FontFamily="{StaticResource Pretendard}"
              x:Class="ti_lyricstudio.Views.Controls.Editor"
 			 x:DataType="vm:EditorViewModel">
 	
@@ -23,7 +23,6 @@
 		</Style>
 		<Style Selector="ScrollBar">
 			<Setter Property="Theme" Value="{StaticResource StyledScroll}"/>
-			<Setter Property="AllowAutoHide" Value="False"/>
 		</Style>
 		
 		<!-- Suppress ListBox default selection styling -->
@@ -51,6 +50,13 @@
 	         Padding="0"
 	         SelectionMode="Single"
 	         ScrollViewer.VerticalScrollBarVisibility="Auto">
+		<ListBox.ItemsPanel>
+			<ItemsPanelTemplate>
+				<!-- virtualizing panel that positions lines by their calculated height -->
+				<controls:MeasuredVirtualizingPanel
+					DefaultItemHeight="{x:Static vm:EditorLineViewModel.LineHeight}"/>
+			</ItemsPanelTemplate>
+		</ListBox.ItemsPanel>
 		<ListBox.ItemTemplate>
 			<DataTemplate x:DataType="vm:EditorLineViewModel">
 				<controls:EditorLine/>

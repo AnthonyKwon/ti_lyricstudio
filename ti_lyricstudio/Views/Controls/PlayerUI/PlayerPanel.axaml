@@ -67,6 +67,7 @@
 						HorizontalAlignment="Right"/>
 				</Grid>
 				<controls:PlayerSlider x:Name="TimeSlider"
+				    Background="{Binding SliderBgBrush}"
 				    Width="{Binding $parent.Bounds.Width}"
 					IsEnabled="{Binding IsNotStopped}"
 					Maximum="{Binding Duration, FallbackValue=0}"/>
@@ -141,6 +142,7 @@
 			</Panel>
 			<StackPanel Grid.Column="1" VerticalAlignment="Center">
 				<controls:PlayerSlider x:Name="VolumeSlider"
+				                       Background="{Binding SliderBgBrush}"
 				                       Value="{Binding Volume}"
 				                       Maximum="100"/>
 			</StackPanel>
