@@ -61,17 +61,21 @@ namespace ti_lyricstudio
             if (_twistEffect == null) _twistEffectFailed = true;
             return _twistEffect;
         }
+
+        private readonly Action<bool>? _onIsDarkChanged;
         
         /// <param name="renderScale">
         /// Fraction of viewport resolution to render at (1.0 = full, 0.25 = quarter).
         /// Blur sigma scales proportionally so the visual result stays consistent.
         /// </param>
-        public CustomBackgroundDrawOperation(Rect bounds, SKBitmap? artwork, float renderScale = 1f, float offset = 0f)
+        public CustomBackgroundDrawOperation(Rect bounds, SKBitmap? artwork, float renderScale = 1f, float offset = 0f, 
+            Action<bool> onIsDarkChanged = null)
         {
             _bounds = bounds;
             _artwork = artwork;
             _renderScale = Math.Clamp(renderScale, 0.01f, 1f);
             _offset = offset;
+            _onIsDarkChanged = onIsDarkChanged;
         }
 
         public void Dispose() {}
@@ -104,11 +108,19 @@ namespace ti_lyricstudio
             }
 
             GRContext? grContext = lease.GrContext;
-            
+
+            double? luminance = null;
             if (grContext != null)
-                RenderGpu(canvas, grContext, w, h);
+                luminance = RenderGpu(canvas, grContext, w, h);
             else
-                RenderCpuFallback(canvas, w, h);
+                luminance = RenderCpuFallback(canvas, w, h);
+
+            // ignore when luminance is not correctly set
+            if (luminance == null) return;
+            
+            // set dark mode scheme by luminance
+            var dark = luminance <= 128;
+            _onIsDarkChanged?.Invoke(dark);
         }
 
         private void RenderCache(SKCanvas canvas, int w, int h)
@@ -116,14 +128,14 @@ namespace ti_lyricstudio
             canvas.DrawImage(_cache, new SKRect(0, 0, w, h));
         }
 
-        private void RenderGpu(SKCanvas canvas, GRContext grContext, int w, int h)
+        private double? RenderGpu(SKCanvas canvas, GRContext grContext, int w, int h)
         {
             int rw = Math.Max(1, (int)(w * _renderScale));
             int rh = Math.Max(1, (int)(h * _renderScale));
             float blurSigma = BlurSigma * _renderScale;
 
             using SKSurface? offscreen = SKSurface.Create(grContext, false, new SKImageInfo(rw, rh));
-            if (offscreen == null) return;
+            if (offscreen == null) return null;
 
             SKCanvas off = offscreen.Canvas;
             off.Clear(AverageColor(_artwork!));
@@ -166,13 +178,25 @@ namespace ti_lyricstudio
             
             // save snapshot to cache
             _cache = snapshot.ToRasterImage();
+
+            // calculate luminance from cached image
+            using var bitmap = SKBitmap.FromImage(_cache);
+            var color = AverageColor(bitmap);
+            return 0.2126 * color.Red +
+                   0.7152 * color.Green +
+                   0.0722 * color.Blue;
         }
 
-        private void RenderCpuFallback(SKCanvas canvas, int w, int h)
+        private double? RenderCpuFallback(SKCanvas canvas, int w, int h)
         {
             SKColor color = AverageColor(_artwork!);
             using SKPaint paint = new() { Color = color };
             canvas.DrawRect(0, 0, w, h, paint);
+            
+            // calculate luminance from color
+            return 0.2126 * color.Red +
+                   0.7152 * color.Green +
+                   0.0722 * color.Blue;
         }
 
         private static SKColor AverageColor(SKBitmap bitmap)

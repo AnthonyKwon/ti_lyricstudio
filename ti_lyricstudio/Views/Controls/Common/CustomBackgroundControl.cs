@@ -5,6 +5,7 @@ using Avalonia.Media.Imaging;
 using SkiaSharp;
 using System;
 using System.IO;
+using Avalonia.Threading;
 
 namespace ti_lyricstudio.Views.Controls
 {
@@ -13,16 +14,28 @@ namespace ti_lyricstudio.Views.Controls
         public static readonly StyledProperty<Bitmap?> ArtworkProperty =
             AvaloniaProperty.Register<CustomBackgroundControl, Bitmap?>(nameof(Artwork));
 
-        public static readonly StyledProperty<double> RenderScaleProperty =
-            AvaloniaProperty.Register<CustomBackgroundControl, double>(nameof(RenderScale), defaultValue: 0.5);
+        public static readonly StyledProperty<bool?> IsDarkProperty =
+            AvaloniaProperty.Register<CustomBackgroundControl, bool?>(nameof(IsDark));
         
         public static readonly StyledProperty<double> OffsetProperty =
             AvaloniaProperty.Register<CustomBackgroundControl, double>(nameof(Offset), defaultValue: 0.5);
+        
+        public static readonly StyledProperty<double> RenderScaleProperty =
+            AvaloniaProperty.Register<CustomBackgroundControl, double>(nameof(RenderScale), defaultValue: 0.5);
 
         public Bitmap? Artwork
         {
             get => GetValue(ArtworkProperty);
             set => SetValue(ArtworkProperty, value);
+        }
+
+        /// <summary>
+        /// Indicates if current background is suitable for dark mode.
+        /// </summary>
+        public bool? IsDark
+        {
+            get => GetValue(IsDarkProperty);
+            private set => SetValue(IsDarkProperty, value);
         }
 
         /// <summary>
@@ -68,6 +81,9 @@ namespace ti_lyricstudio.Views.Controls
 
             if (newProperty.Property == ArtworkProperty)
             {
+                // reset background dark state indicator as none
+                IsDark = null;
+                
                 _artwork?.Dispose();
                 _artwork = null;
 
@@ -98,7 +114,8 @@ namespace ti_lyricstudio.Views.Controls
         {
             CustomBackgroundDrawOperation operation = new(
                 new Rect(0, 0, Bounds.Width, Bounds.Height),
-                _artwork, (float)RenderScale, (float)Offset);
+                _artwork, (float)RenderScale, (float)Offset,
+                dark => Dispatcher.UIThread.Post(() => IsDark = dark));
             context.Custom(operation);
         }
     }

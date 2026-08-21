@@ -21,8 +21,10 @@
 	</Design.DataContext>
 
 	<Panel x:Name="Container" ClipToBounds="True">
-		<controls:CustomBackgroundControl x:Name="Background" VerticalAlignment="Center" IsVisible="{Binding Opened}"
-			Artwork="{Binding SongArtwork}"/>
+		<controls:CustomBackgroundControl x:Name="Background" VerticalAlignment="Center"
+		                                  IsVisible="{Binding Opened}"
+		                                  Artwork="{Binding SongArtwork}"
+		                                  PropertyChanged="Background_OnPropertyChanged"/>
 		<Panel x:Name="OpenFileGuide" IsEnabled="{Binding !Opened}" IsVisible="{Binding !Opened}">
 			<Rectangle Margin="50"
 			           Stroke="{Binding FgBrush}" StrokeThickness="4"
@@ -46,9 +48,11 @@
 			<!-- dummy control to reserve name, position, and size -->
 			<StackPanel Grid.Column="2" Spacing="20" Margin="0, 20" HorizontalAlignment="Center">
 				<controls:WindowButton x:Name="CloseButton" Icon="{StaticResource CloseIcon}" Stretch="Uniform"
+				                       Foreground="{Binding FgBrush}"
 				                       Width="20" Height="20"
 				                       Click="CloseWorkspace_Click"/>
 				<controls:WindowButton x:Name="SaveButton" Icon="{StaticResource SaveIcon}" Stretch="Uniform"
+				                       Foreground="{Binding FgBrush}"
 				                       Width="20" Height="20"
 				                       Command="{Binding SaveFileCommand}"/>
 			</StackPanel>
