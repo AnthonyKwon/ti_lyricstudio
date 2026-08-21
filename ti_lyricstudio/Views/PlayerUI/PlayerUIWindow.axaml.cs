@@ -115,6 +115,9 @@ public partial class PlayerUIWindow : Window
             
             // reset player theme to default
             PlayerTheme.Clear();
+            
+            // reset window theme to default
+            RequestedThemeVariant = ThemeVariant.Default;
 
             // reset the window to initial state
             MainView.IsVisible = false;
@@ -181,7 +184,14 @@ public partial class PlayerUIWindow : Window
             
             // set color variant to current value
             ThemeVariant variant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
-            if (viewModel.Opened) PlayerTheme.Set(variant);
+            if (viewModel.Opened)
+            {
+                // override player theme to current value
+                PlayerTheme.Set(variant);
+                
+                // override window theme to current value
+                RequestedThemeVariant = variant;
+            }
         }
     }
 }

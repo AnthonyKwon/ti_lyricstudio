@@ -194,27 +194,22 @@
 						<controls:EditorButton x:Name="AddRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Foreground="{Binding InvertFgBrush}"
 						                       Icon="{StaticResource AddLineBtnIcon}"/>
 						<controls:EditorButton x:Name="AppendClipboardRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Foreground="{Binding InvertFgBrush}"
 						                       Icon="{StaticResource AppendClipboardBtnIcon}"/>
 						<controls:EditorButton x:Name="DeleteRowBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Foreground="{Binding InvertFgBrush}"
 						                       Icon="{StaticResource DeleteLineBtnIcon}"/>
 						<controls:EditorButton x:Name="MoveRowUpBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Foreground="{Binding InvertFgBrush}"
 						                       Icon="{StaticResource MoveLineUpBtnIcon}"/>
 						<controls:EditorButton x:Name="MoveRowDownBtn"
 						                       Click="LineButton_Click"
 						                       IsVisible="{Binding !IsPlaying}"
-						                       Foreground="{Binding InvertFgBrush}"
 						                       Icon="{StaticResource MoveLineDownBtnIcon}"/>
 					</StackPanel>
 				</Border>
