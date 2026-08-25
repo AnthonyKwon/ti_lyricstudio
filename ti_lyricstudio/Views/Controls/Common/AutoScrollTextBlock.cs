@@ -20,10 +20,10 @@ public class AutoScrollTextBlock : TemplatedControl
         AvaloniaProperty.Register<AutoScrollTextBlock, bool>(nameof(AlwaysAutoScroll), defaultValue: false);
 
     public static readonly StyledProperty<double> ScrollSpeedProperty =
-        AvaloniaProperty.Register<AutoScrollTextBlock, double>(nameof(ScrollSpeed), defaultValue: 65.0);
+        AvaloniaProperty.Register<AutoScrollTextBlock, double>(nameof(ScrollSpeed), defaultValue: 30.0);
 
     public static readonly StyledProperty<TimeSpan> PauseDurationProperty =
-        AvaloniaProperty.Register<AutoScrollTextBlock, TimeSpan>(nameof(PauseDuration), defaultValue: TimeSpan.FromSeconds(1.5));
+        AvaloniaProperty.Register<AutoScrollTextBlock, TimeSpan>(nameof(PauseDuration), defaultValue: TimeSpan.FromSeconds(2.5));
     
     public static readonly StyledProperty<bool> IsScrollActiveProperty =
         AvaloniaProperty.Register<AutoScrollTextBlock, bool>(nameof(IsScrollActive), defaultValue: false);
@@ -210,7 +210,7 @@ public class AutoScrollTextBlock : TemplatedControl
         _pauseElapsed = TimeSpan.Zero;
         _lastTick = DateTime.UtcNow;
 
-        _timer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _timer ??= new DispatcherTimer { Interval = TimeSpan.FromTicks(333333) };
         _timer.Tick -= OnTick;
         _timer.Tick += OnTick;
         _timer.Start();
@@ -231,12 +231,13 @@ public class AutoScrollTextBlock : TemplatedControl
         _lastTick = now;
 
         double maxOffset = GetMaxOffset();
+        double absoluteSpeed = maxOffset * (ScrollSpeed / 100);
 
         switch (_state)
         {
             case ScrollState.ScrollingForward:
             {
-                double newX = _scrollViewer.Offset.X + ScrollSpeed * elapsed;
+                double newX = _scrollViewer.Offset.X + absoluteSpeed * elapsed;
                 if (newX >= maxOffset)
                 {
                     newX = maxOffset;
@@ -255,7 +256,7 @@ public class AutoScrollTextBlock : TemplatedControl
             }
             case ScrollState.ScrollingBack:
             {
-                double newX = _scrollViewer.Offset.X - ScrollSpeed * elapsed;
+                double newX = _scrollViewer.Offset.X - absoluteSpeed * elapsed;
                 if (newX <= 0)
                 {
                     newX = 0;
