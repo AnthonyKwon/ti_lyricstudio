@@ -12,10 +12,7 @@ public class AudioPlayer
     private static uint CacheSize => AppConfig.Data.Player.CacheSize;
     
     // variables used for LibVLCSharp (for other platforms)
-    private static readonly string[] VLCParams = [ 
-#if OS_WINDOWS
-        "--aout=directsound",  // force output module to DirectSound (solve cracking caused by mmdevice)
-#endif
+    private static readonly string[] VLCParams = [
         "--no-video",  // disable video output, (saves some processing power)
         "--no-audio-time-stretch",  // disable audio time stretching (enabled by default)
         $"--file-caching={CacheSize}",  // set VLC caching size to specified value
